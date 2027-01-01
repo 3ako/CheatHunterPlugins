@@ -87,7 +87,7 @@ procedure:
 
   # For mode: standalone behind a proxy, where quit-commands are off otherwise
   # true: leaving this server, also to a lobby or by a lost connection, is punished as a quit
-  # Runs 3 seconds later, skipped if many players left at the same time: the proxy went down
+  # Runs 3 seconds later. A crash or a restart of the proxy is punished too: release the players first
   quit-commands-behind-proxy: false
 
   # Time to wait for a moderator after "can't download", then release, 0: off

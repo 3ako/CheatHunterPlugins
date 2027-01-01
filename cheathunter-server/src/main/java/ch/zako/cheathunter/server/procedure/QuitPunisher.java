@@ -4,20 +4,15 @@ import ch.zako.cheathunter.core.backend.message.CheckStatus;
 import ch.zako.cheathunter.core.event.BasicPlayer;
 import ch.zako.cheathunter.server.config.ProcedureSettings;
 import ch.zako.cheathunter.server.platform.GameServer;
-import ch.zako.cheathunter.server.platform.ServerPlayer;
 import jakarta.annotation.Nullable;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -26,8 +21,8 @@ import lombok.experimental.FieldDefaults;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class QuitPunisher {
-    private static final int TOGETHER_SECONDS = 3;
-    private static final int TOGETHER_PLAYERS = 5;
+    // a stop of this server or a ban by hand may follow the quit
+    private static final int WAIT_SECONDS = 3;
     private static final int BAN_SECONDS = 5;
     static final String BANNED = "banned by hand";
     private static final Pattern BAN = Pattern.compile("/?(\\w+:)?(temp|ip)*ban(ip)?");
@@ -35,41 +30,20 @@ class QuitPunisher {
     GameServer server;
     ProcedureSettings settings;
     OutcomeCommands outcomeCommands;
-    // everybody who left within the last seconds
-    List<UUID> justLeft = new ArrayList<>();
     // by nick in lower case: why quit-commands must not run, null: they run
     Map<String, CompletableFuture<String>> excuses = new HashMap<>();
     Set<String> bannedByHand = new HashSet<>();
 
-    void left(ServerPlayer player, boolean quitsCheck) {
+    void quit(String player) {
         if (!settings.quitCommandsBehindProxy()) {
             return;
         }
-        if (quitsCheck) {
-            watchOthers(player);
-        }
-        justLeft.add(player.id());
-        server.later(TOGETHER_SECONDS, () -> justLeft.remove(player.id()));
-    }
-
-    // a proxy that crashes takes everybody away at once
-    private void watchOthers(ServerPlayer player) {
-        String nick = player.nick().toLowerCase(Locale.ROOT);
+        String nick = player.toLowerCase(Locale.ROOT);
         CompletableFuture<String> excuse = new CompletableFuture<>();
         excuses.put(nick, excuse);
-        Set<UUID> gone = new HashSet<>(justLeft);
-        Set<UUID> others = server.players().stream().map(ServerPlayer::id).collect(Collectors.toSet());
-        others.addAll(gone);
-        others.remove(player.id());
-        server.later(TOGETHER_SECONDS, () -> {
-            gone.addAll(justLeft);
-            gone.remove(player.id());
-            boolean together = gone.size() >= TOGETHER_PLAYERS || gone.size() * 2 >= others.size();
+        server.later(WAIT_SECONDS, () -> {
             excuses.remove(nick, excuse);
-            excuse.complete(
-                    together
-                            ? "%d of %d other players left at the same time".formatted(gone.size(), others.size())
-                            : null);
+            excuse.complete(null);
         });
     }
 

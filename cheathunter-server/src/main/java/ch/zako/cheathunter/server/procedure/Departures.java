@@ -62,7 +62,9 @@ class Departures {
     void left(ServerPlayer player, @Nullable String kickReason, boolean quit) {
         UUID id = player.id();
         Checked check = players.get(id);
-        quits.left(player, (quit || kickReason != null) && check != null);
+        if (check != null && (quit || kickReason != null)) {
+            quits.quit(player.nick());
+        }
         if (held.network()) {
             held.forget(id, player.nick());
         }

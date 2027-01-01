@@ -1650,87 +1650,36 @@ class ProcedureTest {
     }
 
     @Test
-    void aCrashOfTheProxyPunishesNobody(@TempDir Path directory) throws IOException {
+    void whoQuitsTogetherWithOthersIsPunished(@TempDir Path directory) throws IOException {
         behindProxy(directory);
-        crowd(20);
+        crowd(10);
         list(waiting(CHECK));
-        leave(100);
-        leave(101);
-        quit();
-        leave(102);
-        server.pass(2);
-        leave(103);
-        leave(104);
-        server.pass(1);
-        assertEquals(List.of(), server.consoleCommands);
-        assertEquals(List.of(CheckEndEvent.Reason.LEFT), ends);
-    }
-
-    @Test
-    void aFewWhoLeaveByChanceDoNotSaveTheSuspect(@TempDir Path directory) throws IOException {
-        behindProxy(directory);
-        crowd(20);
-        list(waiting(CHECK));
-        for (int other = 100; other < 104; other++) {
-            leave(other);
+        for (int id = 100; id < 105; id++) {
+            leave(id);
         }
         quit();
+        for (int id = 105; id < 110; id++) {
+            leave(id);
+        }
         server.pass(3);
-        assertEquals(1, server.consoleCommands.size());
+        assertEquals(List.of("quit Alex by Mod " + CHECK), server.consoleCommands);
     }
 
     @Test
-    void aCrashWithFewPlayersPunishesNobody(@TempDir Path directory) throws IOException {
-        behindProxy(directory);
-        list(waiting(CHECK));
-        quit();
-        leave(another);
-        server.pass(3);
-        assertEquals(List.of(), server.consoleCommands, "one of the two others left too");
-    }
-
-    @Test
-    void whoIsAloneOnTheServerIsNotPunished(@TempDir Path directory) throws IOException {
+    void whoIsAloneOnTheServerIsPunishedForAQuit(@TempDir Path directory) throws IOException {
         behindProxy(directory);
         list(waiting(CHECK));
         server.online.removeAll(List.of(moderator, another));
         quit();
         server.pass(3);
-        assertEquals(List.of(), server.consoleCommands);
+        assertEquals(1, server.consoleCommands.size());
     }
 
     @Test
-    void behindAProxyAKickOfOneIsAQuitAndAKickOfAllIsNot(@TempDir Path directory) throws IOException {
+    void behindAProxyAKickIsAQuit(@TempDir Path directory) throws IOException {
         behindProxy(directory);
-        crowd(10);
         list(waiting(CHECK));
         kick("Kicked for spamming");
-        server.pass(3);
-        assertEquals(1, server.consoleCommands.size());
-
-        behindProxy(directory);
-        crowd(10);
-        list(waiting(new UUID(0, 5)));
-        kick("Restart");
-        for (int id = 100; id < 110; id++) {
-            leave(id);
-        }
-        server.pass(3);
-        assertEquals(1, server.consoleCommands.size());
-    }
-
-    @Test
-    void playersWhoLeftAtAnotherTimeSaveNobody(@TempDir Path directory) throws IOException {
-        behindProxy(directory);
-        crowd(20);
-        list(waiting(CHECK));
-        for (int id = 100; id < 105; id++) {
-            leave(id);
-        }
-        server.pass(4);
-        leave(110);
-        leave(111);
-        quit();
         server.pass(3);
         assertEquals(1, server.consoleCommands.size());
     }
