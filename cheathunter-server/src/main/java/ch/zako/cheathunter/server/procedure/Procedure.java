@@ -204,6 +204,12 @@ public class Procedure {
         return Messages.forPlayer(messages.released(), check.nick());
     }
 
+    // null: no check here, or one that this moderator may change
+    @Nullable public Component foreign(UUID id, ServerPlayer moderator) {
+        Checked check = players.get(id);
+        return check != null && moderators.foreign(check, moderator) ? moderators.foreignCheck(check) : null;
+    }
+
     // whoever started the check: it waits for any moderator. False: another server holds the player
     public boolean release(UUID checkId, ServerPlayer moderator) {
         Checked check = players.byCheck(checkId);

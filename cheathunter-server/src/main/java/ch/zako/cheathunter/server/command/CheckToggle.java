@@ -66,6 +66,11 @@ public class CheckToggle {
             moderator.send(Messages.forPlayer(messages.playerExempt(), player.nick()));
             return;
         }
+        Component foreign = procedure.foreign(player.id(), moderator);
+        if (foreign != null) {
+            moderator.send(foreign);
+            return;
+        }
         boolean hold = procedure.holds();
         CompletableFuture<StartedCheck> reply = api.startCheck(player, moderator, again, hold);
         asked++;

@@ -142,6 +142,25 @@ class CheckToggleTest {
         assertFalse(procedure.checks(alex.id()));
     }
 
+    @Test
+    void onlyTheirModeratorStartsACheckAgain() {
+        FakePlayer another = new FakePlayer(3, "Other", Procedure.PERMISSION);
+        server.online.add(another);
+        replies.remove(refused);
+        created.complete(new Reply(200, "{'checkId':'00000000-0000-0000-0000-000000000009','code':'A','url':'u'}"));
+        toggle.toggle(moderator, "Other", "c");
+        requests.clear();
+
+        toggle.again("Other", another);
+        server.online.remove(moderator);
+        toggle.again("Other", another);
+        assertEquals(List.of(), requests);
+
+        replies.add(created);
+        toggle.again("Other", moderator);
+        assertEquals(1, requests.size());
+    }
+
     private static <T> T idle(Class<T> type) {
         return type.cast(Proxy.newProxyInstance(
                 type.getClassLoader(), new Class<?>[] {type}, (proxy, method, arguments) -> null));

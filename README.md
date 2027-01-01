@@ -38,7 +38,7 @@ The plugin looks for a new version once an hour and tells the console and, on Pa
 | Command | What it does | Permission |
 |---|---|---|
 | `/cheathunter <nick>` | start or end a check | `cheathunter.check` |
-| `/cheathunter again <nick>` | start a check even if the player was checked a short time ago | `cheathunter.check` |
+| `/cheathunter again <nick>` | start a check even if the player was checked a short time ago; a player on a check of another moderator is refused | `cheathunter.check` |
 | `/cheathunter confess <nick>` | the player confessed, so run your punishment commands | `cheathunter.check` |
 | `/cheathunter pause <nick>` | pause or resume the timer | `cheathunter.check` |
 | `/cheathunter time <nick> +5` | add or take away minutes | `cheathunter.check` |
