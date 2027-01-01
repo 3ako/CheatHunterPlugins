@@ -29,7 +29,6 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import jakarta.annotation.Nullable;
 import java.util.Objects;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import lombok.AccessLevel;
@@ -147,14 +146,24 @@ public class BackendApi {
                 .thenAccept(done -> {});
     }
 
-    // answered by the proxy itself
-    public CompletableFuture<Set<UUID>> checksElsewhere(@Nullable PlatformPlayer player) {
+    // done by the proxy itself: this server holds the player from now on
+    public CompletableFuture<Void> hold(PlatformPlayer player) {
         return call(player, Action.HOLD_PLAYER, new JsonObject(), HeldElsewhere.class)
-                .thenApply(HeldElsewhere::checks);
+                .thenAccept(done -> {});
+    }
+
+    // answered by the proxy itself. An older one names all checks that other servers hold
+    public CompletableFuture<Boolean> heldElsewhere(UUID check) {
+        return call(null, Action.HOLD_PLAYER, new CheckRef(check), HeldElsewhere.class)
+                .thenApply(elsewhere -> elsewhere.checks().contains(check));
     }
 
     public CompletableFuture<CheckStatus> checkStatus(UUID check) {
-        return call(null, Action.GET_CHECK, new CheckRef(check), CheckStatus.class);
+        return call(null, Action.GET_CHECK, new CheckRef(check), CheckStatus.class)
+                .thenApply(status -> {
+                    Objects.requireNonNull(status.status(), "status");
+                    return status;
+                });
     }
 
     public CompletableFuture<AddedMember> addModerator(PlatformPlayer moderator) {
@@ -178,7 +187,9 @@ public class BackendApi {
     public CompletableFuture<LoginCode> loginCode(PlatformPlayer moderator) {
         return call(moderator, Action.LOGIN_MEMBER, new MemberRef(moderator.id()), LoginCode.class)
                 .thenApply(login -> {
-                    Objects.requireNonNull(login.code(), "code");
+                    if (!login.shown()) {
+                        Objects.requireNonNull(login.code(), "code");
+                    }
                     return login;
                 });
     }

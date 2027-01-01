@@ -79,15 +79,15 @@ procedure:
     - "tempban <player> 30d Отказ от проверки (<check>)"
 
   # Console commands when the player quits the game before the release, empty: only end the check
-  # A kick is a quit too, unless the player is banned
+  # Any kick, timeout or error is a quit too, also with the files sent, unless the player is banned
   # On a network put the plugin on the proxy too: without it a change of the server looks like a quit
   # and is punished if player-info-forwarding-mode of the proxy is none
   quit-commands:
     - "tempban <player> 30d Выход на проверке (<check>)"
 
   # For mode: standalone behind a proxy, where quit-commands are off otherwise
-  # true: leaving this server, also to a lobby or by a lost connection, is punished as a quit
-  # Runs 3 seconds later, skipped if many players left at the same time: the proxy went down
+  # true: leaving this server, also to a lobby, is punished as a quit
+  # Runs 3 seconds later. A crash or a restart of the proxy is punished too: release the players first
   quit-commands-behind-proxy: false
 
   # Time to wait for a moderator after "can't download", then release, 0: off

@@ -29,7 +29,7 @@ public class ApiBackend implements CheckBackend {
 
     @Override
     public CompletableFuture<Boolean> elsewhere(UUID check) {
-        return api.checksElsewhere(null).thenApply(checks -> checks.contains(check));
+        return api.heldElsewhere(check);
     }
 
     @Override

@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonParser;
 import java.net.InetSocketAddress;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class ActiveChecksTest {
@@ -125,6 +126,52 @@ class ActiveChecksTest {
 
         assertEquals(List.of(2), steve.junk);
         assertTrue(f.scheduled.get(0).future().isCancelled());
+    }
+
+    @Test
+    void onePlayerGetsOneBurstAtATime() {
+        f.checks.online(steve);
+        f.checks.watch(FIRST, "Steve", "salt");
+        f.checks.watch(SECOND, "Steve", "salt");
+        f.checks.burst(FIRST, "1", 100, 1);
+        f.checks.burst(SECOND, "1", 100, 2);
+
+        assertTrue(f.scheduled.get(0).future().isCancelled());
+        assertEquals(
+                List.of(0L, 100L),
+                List.of(f.scheduled.get(0).delayMillis(), f.scheduled.get(1).delayMillis()));
+        f.scheduled.forEach(burst -> burst.tick(1));
+        assertEquals(List.of(2), steve.junk);
+    }
+
+    @Test
+    void aSimilarNickDoesNotTakeOverACheck() {
+        var similar = new Fixture.Player("sTEVE");
+        f.checks.online(similar);
+        f.checks.online(steve);
+        f.checks.watch(FIRST, "Steve", "salt");
+        f.sent.clear();
+
+        f.checks.offline(similar);
+        f.checks.online(similar);
+        assertEquals(List.of(), f.events());
+        f.checks.burst(FIRST, "1", 100, 1);
+        assertEquals(List.of(steve), f.started);
+        f.checks.offline(steve);
+        f.checks.online(similar);
+        f.checks.online(steve);
+        assertEquals(List.of("player.offline 1", "player.online 1"), f.events());
+    }
+
+    @Test
+    void aWatchOutOfLimitsIsRefused() {
+        assertThrows(IllegalArgumentException.class, () -> f.checks.watch(FIRST, "s".repeat(65), "salt"));
+        assertThrows(IllegalArgumentException.class, () -> f.checks.watch(FIRST, "steve", "s".repeat(257)));
+        for (int i = 0; i < 1000; i++) {
+            f.checks.watch(new UUID(1, i), "alex", "salt");
+        }
+        assertThrows(IllegalStateException.class, () -> f.checks.watch(FIRST, "steve", "salt"));
+        assertDoesNotThrow(() -> f.checks.watch(new UUID(1, 0), "steve", "salt"));
     }
 
     @Test

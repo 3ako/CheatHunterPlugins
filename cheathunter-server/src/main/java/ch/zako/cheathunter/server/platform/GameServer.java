@@ -18,6 +18,9 @@ public interface GameServer {
     // by the server itself or LiteBans, on any server. The answer may come on another thread
     CompletableFuture<Boolean> banned(UUID id);
 
+    // a ban by IP does not name the player
+    boolean addressBanned(ServerPlayer player);
+
     Sender console();
 
     // false: there is no such command
@@ -33,6 +36,21 @@ public interface GameServer {
     // for what the backend or a database has not answered
     default void retry(Runnable task) {
         later(30, task);
+    }
+
+    default void retry(boolean firstTry, String problem, @Nullable Throwable error, Runnable task) {
+        if (firstTry) {
+            logger().warn("{}, retrying: {}", problem, String.valueOf(error));
+        }
+        retry(task);
+    }
+
+    default void warnOnFailure(CompletableFuture<?> request, String problem) {
+        request.whenComplete((done, error) -> {
+            if (error != null) {
+                logger().warn("{}: {}", problem, error.toString());
+            }
+        });
     }
 
     void repeat(int seconds, Runnable task);

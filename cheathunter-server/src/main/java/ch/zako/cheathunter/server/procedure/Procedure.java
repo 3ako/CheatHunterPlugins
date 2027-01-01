@@ -90,7 +90,7 @@ public class Procedure {
                 server, settings, commands, messages, connected, players, screen, timers, moderators);
         timeouts = new CheckTimeouts(
                 server, settings, messages, connected, players, screen, held, ending, calls, moderators);
-        quits = new QuitPunisher(server, settings, messages, outcomeCommands, moderators);
+        quits = new QuitPunisher(server, settings, outcomeCommands);
         departures = new Departures(
                 server, settings, messages, connected, players, held, ending, quits, moderators, journal);
         sync = new HoldSync(
@@ -204,6 +204,12 @@ public class Procedure {
         return Messages.forPlayer(messages.released(), check.nick());
     }
 
+    // null: no check here, or one that this moderator may change
+    @Nullable public Component foreign(UUID id, ServerPlayer moderator) {
+        Checked check = players.get(id);
+        return check != null && moderators.foreign(check, moderator) ? moderators.foreignCheck(check) : null;
+    }
+
     // whoever started the check: it waits for any moderator. False: another server holds the player
     public boolean release(UUID checkId, ServerPlayer moderator) {
         Checked check = players.byCheck(checkId);
@@ -234,7 +240,7 @@ public class Procedure {
         UUID id = player.id();
         boolean back = departures.cameBack(id);
         if (!players.contains(id)) {
-            sync.hold(player);
+            sync.hold(player, false);
         }
         if (!players.contains(id)) {
             returns.stop(player);
@@ -261,10 +267,6 @@ public class Procedure {
 
     public void teleported(ServerPlayer player) {
         returns.teleported(player);
-    }
-
-    public void commandUsed(String line) {
-        quits.commandUsed(line);
     }
 
     public void chat(ServerPlayer player, String text) {

@@ -1,3 +1,6 @@
 reloaded: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#9fd9cc>The config is reloaded"
 reload-failed: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ff8a80>The config has an error, the old one is still in use. See the console"
 reload-usage: "<#ff8a4c>/chvelocity reload</#ff8a4c><#a3a3a3>: reload the config"
+link: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ff8a4c><u>Click to link your CheatHunter account</u>"
+login-code: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ededed>Your panel sign-in code: <u><#ff8a4c><code></#ff8a4c></u>. <#a3a3a3>Do not share it"
+not-on-server: "The player is not on this server"

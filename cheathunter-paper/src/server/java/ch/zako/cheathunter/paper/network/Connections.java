@@ -13,9 +13,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import lombok.AccessLevel;
-import lombok.Setter;
 import lombok.experimental.FieldDefaults;
-import lombok.experimental.NonFinal;
 import net.kyori.adventure.key.Key;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -27,13 +25,8 @@ import org.bukkit.event.player.PlayerQuitEvent;
 public class Connections implements ChannelInitializeListener, Listener {
     private static final Key KEY = Key.key("cheathunter", "quit");
 
-    // a reload can change it
-    @NonFinal
-    @Setter
-    boolean behindProxy;
-
     Map<SocketAddress, BreakDetector> open = new ConcurrentHashMap<>();
-    // who came through another address, for example of a TCP proxy, is not here
+    // who came through another address, for example of two proxies, may not be here
     Map<UUID, BreakDetector> players = new HashMap<>();
 
     public void install() {
@@ -57,10 +50,10 @@ public class Connections implements ChannelInitializeListener, Listener {
         channel.closeFuture().addListener(closed -> open.remove(address, detector));
     }
 
-    // false: the server ended the connection, or it is not known who did
-    public boolean brokenByClient(UUID player) {
+    // the player has changed the server, or the proxy has crashed. Also true if it is not known
+    public boolean lostToProxy(UUID player) {
         BreakDetector detector = players.get(player);
-        return detector != null && detector.brokenByClient(behindProxy);
+        return detector == null || detector.lost();
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
@@ -74,7 +67,7 @@ public class Connections implements ChannelInitializeListener, Listener {
 
     @Nullable private BreakDetector detector(SocketAddress address) {
         BreakDetector exact = open.get(address);
-        if (exact != null || !behindProxy || !(address instanceof InetSocketAddress)) {
+        if (exact != null || !(address instanceof InetSocketAddress)) {
             return exact;
         }
         // forwarding replaces the IP of the proxy with the player's and keeps the port. Two proxies: maybe not unique

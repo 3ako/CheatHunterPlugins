@@ -61,6 +61,10 @@ class ReleaseOutbox {
     }
 
     private void send(UUID check) {
+        send(check, true);
+    }
+
+    private void send(UUID check, boolean firstTry) {
         Ended end = ended.get(check);
         if (end == null || !sending.add(check)) {
             return;
@@ -79,9 +83,9 @@ class ReleaseOutbox {
                                 }
                                 return;
                             }
-                            server.retry(() -> {
+                            server.retry(firstTry, "The end of check " + check + " was not sent", error, () -> {
                                 sending.remove(check);
-                                send(check);
+                                send(check, false);
                             });
                         },
                         server::run);

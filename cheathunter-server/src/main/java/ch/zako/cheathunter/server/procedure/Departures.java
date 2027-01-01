@@ -3,13 +3,14 @@ package ch.zako.cheathunter.server.procedure;
 import ch.zako.cheathunter.api.event.CheckEndEvent;
 import ch.zako.cheathunter.core.backend.message.CheckStatus;
 import ch.zako.cheathunter.core.event.BasicPlayer;
-import ch.zako.cheathunter.core.hold.HeldCheck;
 import ch.zako.cheathunter.server.config.Messages;
 import ch.zako.cheathunter.server.config.ProcedureSettings;
 import ch.zako.cheathunter.server.platform.GameServer;
 import ch.zako.cheathunter.server.platform.ServerPlayer;
 import jakarta.annotation.Nullable;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -23,7 +24,6 @@ import net.kyori.adventure.text.Component;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class Departures {
-    private static final String UPLOADED = "the files are in";
     // a ban may be written a little after its kick
     private static final int BAN_SECONDS = 3;
     // longer than an answer about a new check takes
@@ -42,13 +42,16 @@ class Departures {
     // left this server while being checked
     Set<UUID> away = new HashSet<>();
     // a check asked for before the quit may still start
-    Set<UUID> justQuit = new HashSet<>();
+    Map<UUID, Object> justQuit = new HashMap<>();
     // gone, maybe because of a ban
     Set<UUID> maybeBanned = new HashSet<>();
+    // quit, and the moderators already know that only they can punish
+    Set<UUID> forModerators = new HashSet<>();
 
     // true: left while being checked
     boolean cameBack(UUID id) {
         justQuit.remove(id);
+        forModerators.remove(id);
         return away.remove(id);
     }
 
@@ -59,7 +62,9 @@ class Departures {
     void left(ServerPlayer player, @Nullable String kickReason, boolean quit) {
         UUID id = player.id();
         Checked check = players.get(id);
-        quits.left(player, (quit || kickReason != null) && check != null);
+        if (check != null && (quit || kickReason != null)) {
+            quits.quit(player.nick());
+        }
         if (held.network()) {
             held.forget(id, player.nick());
         }
@@ -75,7 +80,9 @@ class Departures {
                                     Component.text(kickReason)));
             journal.quit(player);
         }
-        if (quit) {
+        if (check != null && server.addressBanned(player)) {
+            end(check, QuitPunisher.BANNED);
+        } else if (quit) {
             quit(id);
         } else if (kickReason != null) {
             quitUnlessBanned(id);
@@ -88,10 +95,6 @@ class Departures {
             quit(id);
             return;
         }
-        if (quits.takeBanByHand(check.nick())) {
-            end(check, QuitPunisher.BANNED);
-            return;
-        }
         // a kick on this server is followed by the word of the proxy
         if (!maybeBanned.add(id)) {
             return;
@@ -100,12 +103,7 @@ class Departures {
         server.later(BAN_SECONDS, () -> {
             maybeBanned.remove(id);
             Checked now = players.same(check);
-            if (now == null) {
-                return;
-            }
-            if (quits.takeBanByHand(now.nick())) {
-                end(now, QuitPunisher.BANNED);
-            } else {
+            if (now != null) {
                 quit(now, others);
             }
         });
@@ -113,7 +111,7 @@ class Departures {
 
     // the check of a player who is not here has just started
     void startedAway(UUID id) {
-        if (!justQuit.remove(id)) {
+        if (justQuit.remove(id) == null) {
             return;
         }
         if (settings.quitCommandsBehindProxy()) {
@@ -140,15 +138,16 @@ class Departures {
     void quit(UUID id) {
         Checked check = players.get(id);
         if (check == null) {
-            justQuit.add(id);
-            server.later(JUST_QUIT_SECONDS, () -> justQuit.remove(id));
+            Object mark = new Object();
+            justQuit.put(id, mark);
+            server.later(JUST_QUIT_SECONDS, () -> justQuit.remove(id, mark));
             return;
         }
         quit(check, quits.excuse(check.nick()));
     }
 
     private void quit(Checked check, CompletableFuture<String> others) {
-        // the plugin may not have heard yet that the files are sent
+        // the plugin may not have heard yet that the check is over
         CompletableFuture<CheckStatus> known = held.linkLost()
                 ? CompletableFuture.completedFuture(null)
                 : backend.get().status(check.id());
@@ -156,12 +155,42 @@ class Departures {
                 (status, error) -> {
                     Checked now = players.same(check);
                     if (now != null) {
-                        boolean uploaded = now.client() == HeldCheck.Client.DONE || status != null && status.uploaded();
-                        String excuse = uploaded ? UPLOADED : quits.doubt(status);
+                        String excuse = quits.over(now, status);
+                        if (excuse == null && !quits.canPunish(now)) {
+                            keepUnlessBanned(now, true);
+                            return;
+                        }
                         end(now, excuse == null ? others : CompletableFuture.completedFuture(excuse));
                     }
                 },
                 server::run);
+    }
+
+    private void keepUnlessBanned(Checked check, boolean firstTry) {
+        server.banned(check.player())
+                .whenCompleteAsync(
+                        (banned, error) -> {
+                            Checked now = players.same(check);
+                            if (now == null) {
+                                return;
+                            }
+                            if (error != null) {
+                                server.retry(
+                                        firstTry,
+                                        check.nick() + " quit during the check, the ban is not known yet",
+                                        error,
+                                        () -> keepUnlessBanned(check, false));
+                            } else if (banned) {
+                                end(now, QuitPunisher.BANNED);
+                            } else if (forModerators.add(now.player())) {
+                                server.logger()
+                                        .info(
+                                                "{} quit during the check, the nick is not safe for quit-commands: the check goes on",
+                                                now.nick());
+                                moderators.tell(Messages.forPlayer(messages.unsafeNick(), now.nick()));
+                            }
+                        },
+                        server::run);
     }
 
     private void end(Checked check, String excuse) {

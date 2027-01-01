@@ -32,7 +32,7 @@ class CheckTimeouts {
             if (check.timer() == null || !check.timer().tick(!held.linkLost())) {
                 return;
             }
-            unlessElsewhere(check, () -> {
+            unlessElsewhere(check, true, () -> {
                 if (check.waitsForModerator()) {
                     releaseUnlessStarted(check);
                 } else {
@@ -43,7 +43,7 @@ class CheckTimeouts {
     }
 
     // word of a move may be lost: it needs another player here to come through
-    private void unlessElsewhere(Checked check, Runnable action) {
+    private void unlessElsewhere(Checked check, boolean firstTry, Runnable action) {
         Checked now = players.sameTimer(check);
         if (now == null || now.clientStarted()) {
             return;
@@ -57,7 +57,11 @@ class CheckTimeouts {
                 .whenCompleteAsync(
                         (elsewhere, error) -> {
                             if (error != null) {
-                                server.retry(() -> unlessElsewhere(check, action));
+                                server.retry(
+                                        firstTry,
+                                        check.nick() + " ran out of time, the proxy does not say where the player is",
+                                        error,
+                                        () -> unlessElsewhere(check, false, action));
                                 return;
                             }
                             if (players.sameTimer(check) == null) {
@@ -129,24 +133,21 @@ class CheckTimeouts {
                                 return;
                             }
                             if (error != null || held.linkLost()) {
-                                if (firstTry) {
-                                    server.logger()
-                                            .warn(
-                                                    "{} ran out of time, the check is not known yet, retrying: {}",
-                                                    check.nick(),
-                                                    String.valueOf(error));
-                                }
-                                server.retry(() -> punishUnlessStarted(check, false));
+                                server.retry(
+                                        firstTry,
+                                        check.nick() + " ran out of time, the check is not known yet",
+                                        error,
+                                        () -> punishUnlessStarted(check, false));
                             } else if (started(status, now)) {
                                 screen.clientStarted(check.player());
                             } else if (status.failureCode() == null) {
-                                punishUnlessBanned(now);
+                                punishUnlessBanned(now, firstTry);
                             }
                         },
                         server::run);
     }
 
-    private void punishUnlessBanned(Checked check) {
+    private void punishUnlessBanned(Checked check, boolean firstTry) {
         server.banned(check.player())
                 .whenCompleteAsync(
                         (banned, error) -> {
@@ -157,7 +158,11 @@ class CheckTimeouts {
                             if (error == null) {
                                 punish(now, banned);
                             } else {
-                                server.retry(() -> punishUnlessStarted(check, false));
+                                server.retry(
+                                        firstTry,
+                                        check.nick() + " ran out of time, the ban is not known yet",
+                                        error,
+                                        () -> punishUnlessStarted(check, false));
                             }
                         },
                         server::run);

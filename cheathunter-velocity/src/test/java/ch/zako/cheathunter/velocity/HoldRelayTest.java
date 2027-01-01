@@ -65,9 +65,11 @@ class HoldRelayTest {
     @Test
     void theNextServerGetsThemAndTheLastOneLetsGo() {
         heldOnA();
-        assertEquals(Set.of(), claim(steve, "b"));
+        assertFalse(relay.foreign(STEVE.checkId(), "a"));
+        claim(steve, "b");
         assertEquals(List.of("a UP null", "Steve UP [1] arrived"), take());
-        assertEquals(Set.of(STEVE.checkId()), claim(alex, "a"));
+        assertTrue(relay.foreign(STEVE.checkId(), "a"));
+        assertFalse(relay.foreign(STEVE.checkId(), "b"));
     }
 
     @Test
@@ -76,7 +78,7 @@ class HoldRelayTest {
         current.put("Steve", "lobby");
         relay.accept(HoldUpdate.list(List.of(STEVE, ALEX)));
         assertEquals(List.of(), take());
-        assertEquals(Set.of(), claim(alex, "a"));
+        claim(alex, "a");
         take();
 
         claim(steve, "a");
@@ -97,12 +99,12 @@ class HoldRelayTest {
     void theHolderIsKnownAfterThePlayerHasLeftTheNetwork() {
         heldOnA();
         relay.left(steve, false);
-        assertEquals(Set.of(STEVE.checkId()), claim(alex, "b"));
+        assertTrue(relay.foreign(STEVE.checkId(), "b"));
         take();
         claim(steve, "b");
         assertEquals(List.of("a UP null", "Steve UP [1] arrived"), take());
         relay.accept(HoldUpdate.list(List.of()));
-        assertEquals(Set.of(), claim(alex, "a"));
+        assertFalse(relay.foreign(STEVE.checkId(), "a"));
     }
 
     @Test
@@ -133,7 +135,7 @@ class HoldRelayTest {
         claim(steve, "b");
         assertEquals(List.of("Steve UP [] arrived"), take());
 
-        relay.created(STEVE.checkId());
+        relay.created(STEVE.checkId(), "a");
         claim(steve, "b");
         assertEquals("Steve UP [1]", take().get(1).replace(" arrived", ""));
     }
@@ -172,6 +174,13 @@ class HoldRelayTest {
     }
 
     @Test
+    void aQuitIsToldBeforeTheSiteHasAnswered() {
+        claim(steve, "a");
+        relay.left(steve, true);
+        assertEquals(List.of("a UP null left"), take());
+    }
+
+    @Test
     void aKickIsNoQuit() {
         heldOnA();
         relay.left(steve, false);
@@ -196,21 +205,7 @@ class HoldRelayTest {
     @Test
     void theQueueGoesToServersThatHoldPlayers() {
         claim(steve, "a");
-        HeldCheck waiting = new HeldCheck(
-                STEVE.checkId(),
-                "steve",
-                null,
-                null,
-                null,
-                STEVE.createdAt(),
-                "url",
-                "SECRET",
-                null,
-                null,
-                null,
-                null,
-                new HeldCheck.Attention("broke_off", STEVE.createdAt()),
-                null);
+        HeldCheck waiting = waiting();
         QueueUpdate queue = QueueUpdate.of(List.of(waiting));
         relay.accept(HoldUpdate.list(List.of(waiting)));
         take();
@@ -285,6 +280,24 @@ class HoldRelayTest {
         assertEquals(List.of("Alex REFUSED null"), take());
     }
 
+    private static HeldCheck waiting() {
+        return new HeldCheck(
+                STEVE.checkId(),
+                "steve",
+                null,
+                null,
+                null,
+                STEVE.createdAt(),
+                "url",
+                "SECRET",
+                null,
+                null,
+                null,
+                null,
+                new HeldCheck.Attention("broke_off", STEVE.createdAt()),
+                null);
+    }
+
     private static HeldCheck at(String server) {
         return new HeldCheck(
                 STEVE.checkId(),
@@ -316,9 +329,9 @@ class HoldRelayTest {
         take();
     }
 
-    private Set<UUID> claim(Player player, String server) {
+    private void claim(Player player, String server) {
         current.put(player.getUsername(), server);
-        return relay.claim(player, server).checks();
+        relay.claim(player, server);
     }
 
     private RegisteredServer server(String name) {
@@ -327,11 +340,25 @@ class HoldRelayTest {
 
     @Test
     void withoutAKeyNoClientReachesAServer() {
-        PaperRequests requests =
-                new PaperRequests(new RequestHandler(() -> null, relay, new GameServers(proxy)), NOPLogger.NOP_LOGGER);
+        PaperRequests requests = new PaperRequests(
+                new RequestHandler(() -> null, relay, new GameServers(proxy), null, NOPLogger.NOP_LOGGER),
+                NOPLogger.NOP_LOGGER);
         ServerConnection server = fake(ServerConnection.class, Map.of());
         PluginMessageEvent event =
                 new PluginMessageEvent(steve, server, GameServers.CHANNEL, "{'link':'REFUSED'}".getBytes());
+        requests.onMessage(event);
+        assertFalse(event.getResult().isAllowed());
+    }
+
+    @Test
+    void aBrokenMessageFromAServerIsDropped() {
+        ServerConnection server = fake(
+                ServerConnection.class,
+                Map.of("getServerInfo", arguments -> new ServerInfo("a", new InetSocketAddress(0))));
+        PaperRequests requests = new PaperRequests(
+                new RequestHandler(() -> null, relay, new GameServers(proxy), null, NOPLogger.NOP_LOGGER),
+                NOPLogger.NOP_LOGGER);
+        PluginMessageEvent event = new PluginMessageEvent(server, steve, GameServers.CHANNEL, "{'action':".getBytes());
         requests.onMessage(event);
         assertFalse(event.getResult().isAllowed());
     }
@@ -349,32 +376,96 @@ class HoldRelayTest {
                                         ProxyChannel.decode((byte[]) arguments[1], ProxyChannel.Answer.class))));
         ProxyChannel.Request request = new ProxyChannel.Request(
                 new UUID(1, 2), Action.CREATE_CHECK, "en", "{\"playerUuid\":\"" + steve.getUniqueId() + "\"}");
-        new PaperRequests(new RequestHandler(() -> null, relay, new GameServers(proxy)), NOPLogger.NOP_LOGGER)
+        new PaperRequests(
+                        new RequestHandler(() -> null, relay, new GameServers(proxy), null, NOPLogger.NOP_LOGGER),
+                        NOPLogger.NOP_LOGGER)
                 .onMessage(new PluginMessageEvent(server, steve, GameServers.CHANNEL, ProxyChannel.encode(request)));
         assertEquals(List.of(new ProxyChannel.Answer(new UUID(1, 2), 502, "")), answers);
     }
 
     @Test
+    void anotherServerEndsACheckOnlyFromTheQueue() {
+        heldOnA();
+        assertEquals(403, release("b"));
+        relay.accept(HoldUpdate.list(List.of(waiting())));
+        assertEquals(403, release("b", "left"));
+        assertEquals(502, release("b"));
+    }
+
+    @Test
+    void aCheckBelongsToTheServerThatStartedItBeforeTheListNamesIt() {
+        relay.created(STEVE.checkId(), "a");
+        assertTrue(relay.foreign(STEVE.checkId(), "b"));
+        assertFalse(relay.foreign(ALEX.checkId(), "b"));
+    }
+
+    @Test
     void aReleaseFromTheQueueWaitsForTheBackend() {
         heldOnA();
+        relay.accept(HoldUpdate.list(List.of(waiting())));
         assertEquals(502, release("b"));
         assertTrue(heldOn("b"));
         assertEquals(502, release("b"));
         assertFalse(heldOn("a"));
     }
 
+    @Test
+    void aServerOverTheLimitStillLetsItsPlayerGo() {
+        RequestHandler handler =
+                new RequestHandler(() -> null, relay, new GameServers(proxy), null, NOPLogger.NOP_LOGGER);
+        heldOnA();
+        overLimit(handler);
+        assertEquals(403, release(handler, "b", "left"));
+        assertEquals(429, release(handler, "a", "released"));
+        assertFalse(heldOn("b"));
+        assertEquals(429, release(handler, "a", "released"));
+    }
+
+    @Test
+    void aServerOverTheLimitLetsGoBeforeTheListNamesTheCheck() {
+        RequestHandler handler =
+                new RequestHandler(() -> null, relay, new GameServers(proxy), null, NOPLogger.NOP_LOGGER);
+        claim(steve, "a");
+        relay.created(STEVE.checkId(), "a");
+        overLimit(handler);
+        assertEquals(429, release(handler, "a", "released"));
+        relay.accept(HoldUpdate.list(List.of(STEVE)));
+        assertFalse(heldOn("b"));
+    }
+
+    private void overLimit(RequestHandler handler) {
+        for (int i = 0; i < RequestLimit.PER_MINUTE; i++) {
+            assertEquals(502, ask(handler, "a", Action.CHECK_VERSION, "{}"));
+        }
+        assertEquals(429, ask(handler, "a", Action.CHECK_VERSION, "{}"));
+        assertEquals(502, ask(handler, "b", Action.CHECK_VERSION, "{}"));
+    }
+
     // the backend is down
     private int release(String asker) {
+        return release(asker, "released");
+    }
+
+    private int release(String asker, String reason) {
+        return release(
+                new RequestHandler(() -> null, relay, new GameServers(proxy), null, NOPLogger.NOP_LOGGER),
+                asker,
+                reason);
+    }
+
+    private static int release(RequestHandler handler, String asker, String reason) {
+        return ask(
+                handler,
+                asker,
+                Action.RELEASE_CHECK,
+                "{\"checkId\":\"" + STEVE.checkId() + "\",\"reason\":\"" + reason + "\"}");
+    }
+
+    private static int ask(RequestHandler handler, String asker, Action action, String body) {
         ServerConnection server = fake(
                 ServerConnection.class,
                 Map.of("getServerInfo", arguments -> new ServerInfo(asker, new InetSocketAddress(0))));
-        ProxyChannel.Request request = new ProxyChannel.Request(
-                new UUID(1, 2),
-                Action.RELEASE_CHECK,
-                "en",
-                "{\"checkId\":\"" + STEVE.checkId() + "\",\"reason\":\"released\"}");
-        return new RequestHandler(() -> null, relay, new GameServers(proxy))
-                .handle(server, request)
+        return handler.handle(server, new ProxyChannel.Request(new UUID(1, 2), action, "en", body))
                 .join()
                 .status();
     }
@@ -395,7 +486,9 @@ class HoldRelayTest {
                         arguments -> new ServerInfo("a", new InetSocketAddress(0))));
         byte[] later = "{\"action\":\"check.later\",\"language\":\"en\",\"body\":\"{}\"}".getBytes();
         PluginMessageEvent event = new PluginMessageEvent(server, steve, GameServers.CHANNEL, later);
-        new PaperRequests(new RequestHandler(() -> null, relay, new GameServers(proxy)), NOPLogger.NOP_LOGGER)
+        new PaperRequests(
+                        new RequestHandler(() -> null, relay, new GameServers(proxy), null, NOPLogger.NOP_LOGGER),
+                        NOPLogger.NOP_LOGGER)
                 .onMessage(event);
         assertFalse(event.getResult().isAllowed());
     }

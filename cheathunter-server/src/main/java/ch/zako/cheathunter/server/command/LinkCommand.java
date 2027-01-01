@@ -39,13 +39,14 @@ public class LinkCommand implements Subcommand {
         if (!arguments.isEmpty()) {
             return false;
         }
-        replies.answer(
-                moderator,
-                api.addModerator(moderator),
-                member -> moderator.send(
+        replies.answer(moderator, api.addModerator(moderator), member -> {
+            if (!member.shown()) {
+                moderator.send(
                         member.url() == null
                                 ? messages.linked()
-                                : messages.link().clickEvent(ClickEvent.openUrl(member.url()))));
+                                : messages.link().clickEvent(ClickEvent.openUrl(member.url())));
+            }
+        });
         return true;
     }
 }

@@ -76,7 +76,7 @@ public class CheatHunterPaper extends JavaPlugin {
 
     @Nullable CheckLog checkLog;
 
-    // null: behind a proxy that this plugin is not on, or this server does not let plugins see connections
+    // null: not in mode proxy, or this server does not let plugins see connections
     @Nullable Connections connections;
 
     final PaperCommands commands = new PaperCommands(this, server, api, this::reload);
@@ -127,7 +127,12 @@ public class CheatHunterPaper extends JavaPlugin {
         getServer().getScheduler().cancelTasks(this);
         getServer().getMessenger().unregisterOutgoingPluginChannel(this);
         getServer().getMessenger().unregisterIncomingPluginChannel(this);
-        start(directory, settings, messages);
+        try {
+            start(directory, settings, messages);
+        } catch (RuntimeException e) {
+            getSLF4JLogger().error("CheatHunter did not start after the reload");
+            throw e;
+        }
         getServer().getOnlinePlayers().forEach(Player::updateCommands);
         getSLF4JLogger().info("The config was reloaded");
         sender.send(messages.reloaded());
@@ -138,17 +143,18 @@ public class CheatHunterPaper extends JavaPlugin {
         checkLog = new CheckLog(settings.checkLog(), directory, getSLF4JLogger(), Background::run);
         PaperHoldingPlace place = new PaperHoldingPlace(this, settings.procedure());
         boolean standalone = settings.mode() == Settings.Mode.STANDALONE;
-        boolean hiddenProxy = standalone && ProxyDetection.behindProxy(getServer());
+        boolean behindProxy = ProxyDetection.behindProxy(getServer());
+        boolean hiddenProxy = standalone && behindProxy;
         ProcedureSettings procedureSettings = settings.procedure().behindProxy(hiddenProxy);
         procedure = createProcedure(settings, procedureSettings, messages, place);
         transport = settings.mode() == Settings.Mode.PROXY
-                ? site.throughProxy(settings, procedure, this::updateQueue)
+                ? site.throughProxy(settings, procedure, this::updateQueue, behindProxy)
                 : site.direct(settings, procedure, this::updateHeld, this::updateQueue);
         if (!settings.apiOnly() && procedure.enabled()) {
             logPunishments(settings.procedure(), procedureSettings, hiddenProxy);
         }
-        if (!hiddenProxy) {
-            watchConnections(!standalone);
+        if (!standalone) {
+            watchConnections();
         }
         listen(settings, messages, place, standalone);
         server.players().forEach(procedure::appeared);
@@ -224,7 +230,7 @@ public class CheatHunterPaper extends JavaPlugin {
                 messages,
                 settings.procedure().allowedCommands(),
                 standalone,
-                player -> connections != null && connections.brokenByClient(player));
+                player -> connections == null || connections.lostToProxy(player));
         getServer().getPluginManager().registerEvents(new OwnTeleports(place), this);
         getServer().getPluginManager().registerEvents(listener, this);
         if (settings.procedure().checkChat()) {
@@ -247,19 +253,18 @@ public class CheatHunterPaper extends JavaPlugin {
         server.run(() -> getServer().getOnlinePlayers().forEach(requests::ask));
     }
 
-    private void watchConnections(boolean behindProxy) {
+    private void watchConnections() {
         try {
             if (connections == null) {
                 Connections created = new Connections();
                 created.install();
                 connections = created;
             }
-            connections.setBehindProxy(behindProxy);
             getServer().getPluginManager().registerEvents(connections, this);
         } catch (LinkageError e) {
             getSLF4JLogger()
                     .warn(
-                            "This server version does not show how a connection ended, killing the game is not a quit",
+                            "This server version does not show how a connection ended, an error on this server during a check is not a quit",
                             e);
         }
     }
@@ -282,7 +287,8 @@ public class CheatHunterPaper extends JavaPlugin {
                 menu,
                 (player, target) -> {
                     if (bungee == null) {
-                        api.connect(player, target);
+                        server.warnOnFailure(
+                                api.connect(player, target), player.nick() + " was not moved to " + target);
                     } else {
                         bungee.connect(((PaperPlayer) player).player(), target);
                     }

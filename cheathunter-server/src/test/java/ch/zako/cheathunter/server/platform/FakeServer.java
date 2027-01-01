@@ -1,6 +1,8 @@
 package ch.zako.cheathunter.server.platform;
 
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -10,7 +12,7 @@ import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import org.slf4j.Logger;
-import org.slf4j.helpers.NOPLogger;
+import org.slf4j.helpers.MessageFormatter;
 
 public class FakeServer implements GameServer {
     public final List<ServerPlayer> online = new ArrayList<>();
@@ -20,12 +22,25 @@ public class FakeServer implements GameServer {
     public String barText;
     public int barUpdates;
     public final Set<UUID> banned = new HashSet<>();
+    public final Set<UUID> bannedAddresses = new HashSet<>();
+    public final List<String> warnings = new ArrayList<>();
     public boolean bansUnknown;
     public boolean commandsFail;
     public boolean noSuchCommand;
     public int listed;
     private final List<Task> tasks = new ArrayList<>();
     private int now;
+    private final Logger logger = (Logger) Proxy.newProxyInstance(
+            Logger.class.getClassLoader(), new Class<?>[] {Logger.class}, (proxy, method, args) -> {
+                if (method.getName().equals("warn")) {
+                    Object[] values = args.length == 2 && args[1] instanceof Object[] many
+                            ? many
+                            : Arrays.copyOfRange(args, 1, args.length);
+                    warnings.add(MessageFormatter.arrayFormat((String) args[0], values)
+                            .getMessage());
+                }
+                return null;
+            });
 
     public void pass(int seconds) {
         for (int i = 0; i < seconds; i++) {
@@ -40,7 +55,7 @@ public class FakeServer implements GameServer {
 
     @Override
     public Logger logger() {
-        return NOPLogger.NOP_LOGGER;
+        return logger;
     }
 
     @Override
@@ -70,6 +85,11 @@ public class FakeServer implements GameServer {
         return bansUnknown
                 ? CompletableFuture.failedFuture(new IllegalStateException("no database"))
                 : CompletableFuture.completedFuture(banned.contains(id));
+    }
+
+    @Override
+    public boolean addressBanned(ServerPlayer player) {
+        return bannedAddresses.contains(player.id());
     }
 
     @Override

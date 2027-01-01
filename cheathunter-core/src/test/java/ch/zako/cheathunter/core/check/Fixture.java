@@ -30,7 +30,7 @@ class Fixture {
         @Override
         public ScheduledFuture<?> scheduleAtFixedRate(Runnable task, long delay, long period, TimeUnit unit) {
             ScheduledFuture<?> future = schedule(() -> {}, 1, TimeUnit.DAYS);
-            scheduled.add(new Scheduled(task, unit.toMillis(period), future));
+            scheduled.add(new Scheduled(task, unit.toMillis(delay), unit.toMillis(period), future));
             return future;
         }
     };
@@ -45,7 +45,7 @@ class Fixture {
                 .toList();
     }
 
-    record Scheduled(Runnable task, long periodMillis, ScheduledFuture<?> future) {
+    record Scheduled(Runnable task, long delayMillis, long periodMillis, ScheduledFuture<?> future) {
         void tick(int times) {
             for (int i = 0; i < times; i++) {
                 task.run();

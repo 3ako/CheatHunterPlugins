@@ -33,10 +33,11 @@ public class LoginCommand implements Subcommand {
         if (!arguments.isEmpty()) {
             return false;
         }
-        replies.answer(
-                moderator,
-                api.loginCode(moderator),
-                login -> moderator.send(Messages.fill(messages.loginCode(), "code", Messages.copyable(login.code()))));
+        replies.answer(moderator, api.loginCode(moderator), login -> {
+            if (!login.shown()) {
+                moderator.send(Messages.fill(messages.loginCode(), "code", Messages.copyable(login.code())));
+            }
+        });
         return true;
     }
 }

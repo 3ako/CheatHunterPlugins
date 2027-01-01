@@ -10,21 +10,22 @@ import org.junit.jupiter.api.Test;
 
 class ProcedureListenerTest {
     @Test
-    void onlyAClientThatIsGoneHasQuit() {
-        assertTrue(ProcedureListener.quit(QuitReason.DISCONNECTED, null, false));
-        assertTrue(ProcedureListener.quit(QuitReason.TIMED_OUT, null, false));
-        assertTrue(ProcedureListener.quit(QuitReason.KICKED, "Timed out", false));
-        assertFalse(ProcedureListener.quit(QuitReason.KICKED, "spam", false));
-        assertTrue(ProcedureListener.quit(QuitReason.ERRONEOUS_STATE, null, true));
-        assertFalse(ProcedureListener.quit(QuitReason.ERRONEOUS_STATE, null, false));
+    void whateverEndsTheConnectionIsAQuitOrAKick() {
+        assertTrue(ProcedureListener.quit(QuitReason.DISCONNECTED, null));
+        assertTrue(ProcedureListener.quit(QuitReason.TIMED_OUT, null));
+        assertTrue(ProcedureListener.quit(QuitReason.ERRONEOUS_STATE, null));
+        assertTrue(ProcedureListener.quit(QuitReason.KICKED, "Timed out"));
+        assertFalse(ProcedureListener.quit(QuitReason.KICKED, "spam"), "maybe a ban");
+        assertEquals("spam", ProcedureListener.kickReason(QuitReason.KICKED, "spam", false));
+        assertEquals("", ProcedureListener.kickReason(QuitReason.KICKED, null, false));
     }
 
     @Test
     void behindAProxyThisServerTellsWhyItEndedTheConnection() {
-        assertEquals("spam", ProcedureListener.kickReason(QuitReason.KICKED, "spam", false, false));
-        assertEquals("Timed out", ProcedureListener.kickReason(QuitReason.KICKED, "Timed out", false, false));
-        assertEquals("Bad packet", ProcedureListener.kickReason(QuitReason.ERRONEOUS_STATE, null, true, false));
-        assertNull(ProcedureListener.kickReason(QuitReason.ERRONEOUS_STATE, null, false, false), "the proxy crashed");
-        assertNull(ProcedureListener.kickReason(QuitReason.DISCONNECTED, null, false, false), "maybe another server");
+        assertEquals("Timed out", ProcedureListener.kickReason(QuitReason.KICKED, "Timed out", false));
+        assertEquals("Timed out", ProcedureListener.kickReason(QuitReason.TIMED_OUT, null, false));
+        assertEquals("Connection error", ProcedureListener.kickReason(QuitReason.ERRONEOUS_STATE, null, true));
+        assertNull(ProcedureListener.kickReason(QuitReason.ERRONEOUS_STATE, null, false), "maybe another server");
+        assertNull(ProcedureListener.kickReason(QuitReason.DISCONNECTED, null, false), "maybe another server");
     }
 }

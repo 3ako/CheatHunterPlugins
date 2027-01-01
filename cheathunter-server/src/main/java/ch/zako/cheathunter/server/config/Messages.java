@@ -20,6 +20,7 @@ public record Messages(
         QueueMessages queue,
         LogMessages log,
         Component playerNotFound,
+        Component playerExempt,
         Component unavailable,
         Component refused,
         Component recentlyChecked,

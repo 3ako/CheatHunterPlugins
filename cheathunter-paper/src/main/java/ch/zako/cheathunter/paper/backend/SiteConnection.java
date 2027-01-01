@@ -31,7 +31,17 @@ public class SiteConnection {
     @NonFinal
     @Nullable CheatHunter cheatHunter;
 
-    public Transport throughProxy(Settings settings, Procedure procedure, Consumer<QueueUpdate> onQueue) {
+    public Transport throughProxy(
+            Settings settings, Procedure procedure, Consumer<QueueUpdate> onQueue, boolean behindProxy) {
+        // without a proxy the channel would belong to the clients
+        if (!behindProxy) {
+            plugin.getSLF4JLogger()
+                    .warn(
+                            "mode is proxy in {}, but this server does not accept a proxy, CheatHunter is off. Turn on player information forwarding, or set mode: standalone",
+                            YamlFiles.CONFIG);
+            return (moderator, action, body) ->
+                    CompletableFuture.failedFuture(new IllegalStateException("not behind a proxy"));
+        }
         ProxyTransport transport = new ProxyTransport(plugin, settings.language(), procedure, onQueue);
         plugin.getServer().getMessenger().registerOutgoingPluginChannel(plugin, ProxyChannel.ID);
         plugin.getServer().getMessenger().registerIncomingPluginChannel(plugin, ProxyChannel.ID, transport);

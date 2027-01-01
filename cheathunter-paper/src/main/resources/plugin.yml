@@ -21,3 +21,6 @@ permissions:
   cheathunter.reload:
     description: Reload the config
     default: op
+  cheathunter.exempt:
+    description: Cannot be put on a check
+    default: false
