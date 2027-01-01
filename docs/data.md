@@ -116,7 +116,7 @@ A new check is accepted only for a player who is on the game server that asks. F
 
 The proxy sends every server that runs the procedure the list of who waits for a moderator, without the codes. It is only to show. A game server can also ask to move the player whose connection it came through to another server of the network.
 
-A game server can add only the role `moderator`. In a removal request the proxy puts in the UUID itself. The proxy does not forward or run messages that clients send on the channel `cheathunter:proxy`, even without a server key. The game server checks the permissions of the moderator, and the proxy trusts it.
+A game server can add only the role `moderator`. In a removal request the proxy puts in the UUID itself. The proxy does not forward or run messages that clients send on the channel `cheathunter:proxy`, even without a server key. The game server checks the permissions of the moderator, and the proxy trusts it. The proxy passes at most 300 requests a minute from one game server to the backend and answers the rest with the status 429.
 
 ## Outbound proxy
 
