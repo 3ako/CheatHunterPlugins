@@ -27,4 +27,10 @@ public record BackendSettings(URI url, String key, @Nullable ProxySettings proxy
     public URI action(String name) {
         return url.resolve("/api/v1/" + name);
     }
+
+    // without the key
+    @Override
+    public String toString() {
+        return "CheatHunter at " + url;
+    }
 }

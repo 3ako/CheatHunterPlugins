@@ -87,7 +87,7 @@ public class EventBus implements CheatHunterEvents {
         for (Listener<?> entry : list) {
             try {
                 ((Consumer<E>) entry.listener()).accept(event);
-            } catch (RuntimeException e) {
+            } catch (Throwable e) {
                 LOGGER.log(Logger.Level.WARNING, "A " + type.getSimpleName() + " listener failed", e);
             }
         }
