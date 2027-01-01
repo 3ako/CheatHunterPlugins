@@ -31,21 +31,21 @@ The PR is public. Report a vulnerability that released versions still have to th
 | Secrets | the server key, the login and the password of the outbound proxy and of MySQL | only in `config.yml`; never in logs, errors, commits, chat or command output |
 | Personal | IP, nick and UUID of a player and a moderator | only what `docs/data.md` lists goes to the backend |
 
-- **Never send an IP in plain form and never write it to the log.** Only `HMAC(salt, IP)` leaves the server.
+- **Never send an IP in plain form and never write it to the log.** Only `HMAC(salt, IP)` leaves the server. This is not anonymization: the backend knows the salt.
 - Logs stay on the server of the owner. A nick is allowed in them. An IP and secrets are not.
 
 ## 3. Connection to the backend
 
 - Use only HTTPS and WSS, with a certificate check. With an address of another scheme the plugin refuses to start. There is no setting that turns the certificate check off, and there will not be one.
 - If a proxy is set but does not work, there is no connection. The plugin does not go around the proxy.
-- For the plugin, the backend is a remote party and not the master of the server. It cannot run a console command, ban, read a file, load code or update the plugin, and we do not add such messages to the protocol.
+- For the plugin, the backend is a remote party and not the master of the server. It cannot send a console command, ban, read a file, load code or update the plugin, and we do not add such messages to the protocol. It can hold a player, and your own timer and commands then apply to that player.
 - Every request has a timeout. The server keeps working when the backend is unavailable.
 
 ## 4. Incoming data
 
 - Check everything that comes from outside: from the backend, from a player's client and, for Velocity, from a game server. The type must be known, and the size and the numbers must be in range. Drop what does not fit and write a line to the log. Garbage from a player's client is dropped without a line, because it would flood the log.
-- Permissions are checked on the server for every action. Velocity accepts a request only in the name of the player whose connection it came through, and does not run messages that clients send on the service channel.
-- On Paper behind Velocity, held checks and a refusal of the key count only for the player whose connection brought them: a proxy without the plugin would let clients write to this channel. Word that a player has quit counts only if this server itself was checking that player. The list of who waits for a moderator is only shown, and every action on it is checked by the backend or by the server that holds the player. After you remove the plugin from the proxy, restart the Paper servers.
+- Permissions are checked on the server for every action. Velocity accepts a request only in the name of the player whose connection it came through, and does not run messages that clients send on the service channel. It lets a game server start checks only on its own players and end only its own checks, and never gives it a link or a code meant for a moderator.
+- On Paper behind Velocity, held checks and a refusal of the key count only for the player whose connection brought them: a proxy without the plugin would let clients write to this channel. A server that is not behind a proxy does not open it. Word that a player has quit counts only if this server itself was checking that player. The list of who waits for a moderator is only shown, and every action on it is checked by the backend or by the server that holds the player. After you remove the plugin from the proxy, restart the Paper servers.
 - Show text from outside as plain text and do not parse markup in it.
 - Do not load or run code from the network.
 

@@ -24,12 +24,12 @@ Copy the jar to `plugins/`, start the server, write your key to `plugins/CheatHu
 | **One server** | Paper | Paper, with `mode: standalone` |
 | **Network with Velocity** | Velocity and every Paper server | only Velocity |
 
-A network with Velocity must have player information forwarding turned on.
+A network with Velocity must have player information forwarding turned on. With `mode: proxy` on a server without it the plugin writes a warning and does not connect.
 
 > [!WARNING]
 > The key gives access to CheatHunter in the name of your server. Do not publish `config.yml`.
 
-The plugin looks for a new version once an hour and tells the console and, on Paper, those with `cheathunter.update`. It downloads nothing. To turn this off, set `check-updates: false`. Update the plugins on the proxy and on the game servers together: a version that the site no longer supports cannot start new checks.
+The plugin looks for a new version once an hour and tells the console and, on Paper, those with `cheathunter.update`. It downloads nothing. To turn this off, set `check-updates: false`. Update the plugins on the proxy and on the game servers together, the game servers first: a version that the site no longer supports cannot start new checks.
 
 ## Commands
 
@@ -59,9 +59,9 @@ If your own plugin runs the checks through the [API](docs/api.md), turn on `api-
 
 The check log (who checked whom, when, on which server and how it ended) stays with you, in `plugins/CheatHunter/checks.csv` or in your MySQL. Choose which in `check-log`. `/cheathunter log <nick>` searches it from the game. The plugin does not send it to CheatHunter.
 
-CheatHunter remembers which players are held, so a restart or a change of the server in the network does not free them. Quitting the game ends the check and runs `quit-commands`. With a text in `confess-button` the dialog has a button to confess: after a confirmation it runs `confess-commands` and ends the check. A lost connection, a bad packet and a kick count as quitting too, because a player can cause them. A ban does not: 3 seconds after a kick the plugin looks whether the player is banned and does not punish again. If the files are in, nobody is punished. A stop or a crash of the server or the proxy is not quitting. A proxy that hangs is: the game server then kicks its players for a timeout. A plugin that kicks everybody long before a stop looks like a kick, so release the players first.
+CheatHunter remembers which players are held, so a restart or a change of the server in the network does not free them. On the next server the timer goes on from the start of the check, with at least 2 minutes the first time; time added or paused by a moderator stays on the old server. Quitting the game ends the check and runs `quit-commands`. With a text in `confess-button` the dialog has a button to confess: after a confirmation it runs `confess-commands` and ends the check. A lost connection, a bad packet and a kick count as quitting too, because a player can cause them. A ban does not: 3 seconds after a kick the plugin looks whether the player is banned and does not punish again. If the files are in, nobody is punished. A stop or a crash of the server or the proxy is not quitting. On a network a kick from a server that does not hold the player, such as a lobby, is quitting if the proxy has nowhere else to send them. A lobby that stops is told from a kick by its standard text "Server closed", so keep it. A proxy that hangs is: the game server then kicks its players for a timeout. A plugin that kicks everybody long before a stop looks like a kick, so release the players first.
 
-A player who is already banned, by the server itself or by LiteBans, is not punished again: `timeout-commands` and `quit-commands` do not run.
+A player who is already banned, by the server itself or by LiteBans, is not punished again: `timeout-commands` and `quit-commands` do not run. A ban command counts only from the console and from a moderator who may use it and is not being checked. A nick that is not safe to put into a command is not punished by itself: the check stays open, and the moderators are told to punish by hand.
 
 A player who cannot download the program, whose program broke off or whose time is up waits for a moderator. Moderators see how many wait in the bar at the top. In the `queue` menu, left click takes the player and brings you to them, on another server of the network too, right click gives the link to the check, and the drop key releases the player.
 
@@ -79,7 +79,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly("io.github.3ako:cheathunter-api:0.2.0")
+    compileOnly("io.github.3ako:cheathunter-api:0.2.1")
 }
 ```
 
@@ -89,7 +89,7 @@ Maven:
 <dependency>
     <groupId>io.github.3ako</groupId>
     <artifactId>cheathunter-api</artifactId>
-    <version>0.2.0</version>
+    <version>0.2.1</version>
     <scope>provided</scope>
 </dependency>
 ```
@@ -102,7 +102,7 @@ Do not put the API into your jar: the CheatHunter plugin already contains it. Th
 |---|---|---|
 | nicks and UUIDs of the checked player and the moderator | chat, commands, inventory, coordinates | run commands or ban |
 | when the checked player joins and leaves, and on which server | IP addresses of players in plain form | read files of the server |
-| a hash of the checked player's IP | the list of players | update the plugin |
+| a hash of the checked player's IP, from which [an IPv4 address can be found](docs/data.md#events-about-watched-players) | the list of players | update the plugin |
 
 HTTPS only. Full list: [docs/data.md](docs/data.md).
 

@@ -8,7 +8,7 @@ Run `./gradlew build` and take the jar from `cheathunter-api/build/libs/`. Add i
 
 ```kotlin
 dependencies {
-    compileOnly(files("libs/cheathunter-api-0.2.0.jar"))
+    compileOnly(files("libs/cheathunter-api-0.2.1.jar"))
 }
 ```
 
