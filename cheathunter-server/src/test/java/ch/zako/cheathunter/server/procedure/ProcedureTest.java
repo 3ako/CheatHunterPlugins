@@ -728,6 +728,7 @@ class ProcedureTest {
                         + another.id() + "','moderatorName':'Other'}"));
         server.pass(RETRY * 3);
         assertEquals(2, asked.size());
+        assertEquals(1, server.warnings.size(), server.warnings::toString);
     }
 
     @Test
@@ -977,6 +978,26 @@ class ProcedureTest {
         siteDown = false;
         server.pass(30);
         assertEquals(List.of("released 9", "released 9"), releases);
+    }
+
+    @Test
+    void aReleaseThatIsNotTakenIsInTheLogOnce() {
+        siteDown = true;
+        list(waiting(CHECK));
+        procedure.release("Alex", moderator);
+        server.pass(RETRY * 3);
+        assertEquals(4, releases.size());
+        assertEquals(1, server.warnings.size(), server.warnings::toString);
+    }
+
+    @Test
+    void whereThePlayerIsNotKnownIsInTheLogOnce() {
+        update(suspect, waiting(CHECK));
+        server.online.remove(suspect);
+        procedure.left(suspect, null, false);
+        siteDown = true;
+        server.pass(TIMER + RETRY * 3);
+        assertEquals(1, server.warnings.size(), server.warnings::toString);
     }
 
     @Test
@@ -1415,8 +1436,9 @@ class ProcedureTest {
         check(suspect, moderator, Release.BY_MODERATOR);
         server.bansUnknown = true;
         quit();
-        server.pass(20);
+        server.pass(50);
         assertEquals(List.of(), server.consoleCommands);
+        assertEquals(1, server.warnings.size(), server.warnings::toString);
         server.bansUnknown = false;
         server.pass(30);
         assertEquals(1, server.consoleCommands.size());
@@ -1448,9 +1470,10 @@ class ProcedureTest {
     void theTimeoutWaitsUntilTheBansAreKnown() {
         check(suspect, moderator, Release.BY_MODERATOR);
         server.bansUnknown = true;
-        server.pass(TIMER);
+        server.pass(TIMER + 40);
         assertEquals(List.of(), server.consoleCommands);
         assertTrue(procedure.checks(suspect.id()));
+        assertEquals(1, server.warnings.size(), server.warnings::toString);
         server.bansUnknown = false;
         server.pass(30);
         assertEquals(List.of("ban Alex by Mod"), server.consoleCommands);
@@ -1803,6 +1826,18 @@ class ProcedureTest {
         assertEquals(List.of("quit Alex by Mod " + CHECK), server.consoleCommands);
         assertEquals(List.of(CheckEndEvent.Reason.LEFT), ends);
         assertFalse(procedure.checks(suspect.id()));
+    }
+
+    @Test
+    void theTimerOfAnEarlierQuitDoesNotForgetTheNextOne() {
+        quit();
+        server.pass(10);
+        server.online.add(suspect);
+        procedure.appeared(suspect);
+        quit();
+        server.pass(10);
+        check(suspect, moderator, Release.BY_MODERATOR);
+        assertEquals(List.of("quit Alex by Mod " + CHECK), server.consoleCommands);
     }
 
     @Test

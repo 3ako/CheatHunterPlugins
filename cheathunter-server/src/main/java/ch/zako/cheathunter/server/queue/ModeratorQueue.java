@@ -157,7 +157,9 @@ public class ModeratorQueue {
         for (Waiting waiting : waiting()) {
             ServerPlayer moderator = trips.moderator(waiting);
             if (moderator != null && allowed(moderator)) {
-                api.claim(waiting.checkId(), moderator);
+                server.warnOnFailure(
+                        api.claim(waiting.checkId(), moderator),
+                        "The claim of " + waiting.playerNick() + " was not renewed");
             }
         }
     }

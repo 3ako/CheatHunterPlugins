@@ -64,7 +64,7 @@ On Paper, CheatHunter runs this check like one that a moderator starts with the 
 
 | Value | When the player is released |
 |---|---|
-| `BY_MODERATOR` | A moderator releases the player. |
+| `BY_MODERATOR` | A moderator releases the player. After a restart of the server or a change of the server in the network, CheatHunter no longer knows this and releases the player like with `AFTER_UPLOAD`. |
 | `AFTER_UPLOAD` | CheatHunter releases the player when the program has sent its data, before the verdict. If the data never comes, a moderator has to release the player. |
 
 If the player is already being checked, the future fails with `IllegalStateException` and no second check starts.

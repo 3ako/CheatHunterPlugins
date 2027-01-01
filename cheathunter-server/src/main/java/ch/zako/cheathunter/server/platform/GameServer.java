@@ -38,5 +38,20 @@ public interface GameServer {
         later(30, task);
     }
 
+    default void retry(boolean firstTry, String problem, @Nullable Throwable error, Runnable task) {
+        if (firstTry) {
+            logger().warn("{}, retrying: {}", problem, String.valueOf(error));
+        }
+        retry(task);
+    }
+
+    default void warnOnFailure(CompletableFuture<?> request, String problem) {
+        request.whenComplete((done, error) -> {
+            if (error != null) {
+                logger().warn("{}: {}", problem, error.toString());
+            }
+        });
+    }
+
     void repeat(int seconds, Runnable task);
 }

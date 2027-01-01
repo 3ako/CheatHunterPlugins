@@ -213,6 +213,25 @@ class ModeratorQueueTest {
     }
 
     @Test
+    void theTimerOfAnEarlierArrivalDoesNotForgetTheNextOne() {
+        queue.joined(moderator);
+        server.pass(TRAVEL - 5);
+        queue.left(moderator);
+        queue.joined(moderator);
+        server.pass(5);
+        queue.update(of(waiting(1, "a", moderator)));
+        assertEquals(List.of("teleported to Alex"), texts(moderator));
+    }
+
+    @Test
+    void aClaimThatWasNotRenewedIsInTheLog() {
+        queue.update(of(waiting(1, "a", moderator)));
+        reply = null;
+        server.pass(120);
+        assertEquals(1, server.warnings.size(), server.warnings::toString);
+    }
+
+    @Test
     void aNewClaimTeleportsEvenIfTheListWasNotSeenBetween() {
         queue.joined(moderator);
         queue.update(of(waiting(1, "a", moderator)));
@@ -230,6 +249,16 @@ class ModeratorQueueTest {
         server.pass(TRAVEL);
         assertEquals(List.of("check.claim", "check.unclaim"), requests);
         assertTrue(last(moderator).contains("Could not go"));
+    }
+
+    @Test
+    void aClaimThatWasNotGivenBackIsInTheLog() {
+        server.online.remove(suspect);
+        queue.take(moderator, waiting(1, "b", null));
+        reply = null;
+        server.pass(TRAVEL);
+        assertEquals(1, server.warnings.size(), server.warnings::toString);
+        assertTrue(server.warnings.get(0).contains("was not taken back"), server.warnings::toString);
     }
 
     @Test

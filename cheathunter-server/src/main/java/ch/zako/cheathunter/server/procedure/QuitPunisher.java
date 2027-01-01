@@ -66,13 +66,21 @@ class QuitPunisher {
             finish(check, excuse == null ? "none are set" : excuse);
             return;
         }
+        punishUnlessBanned(check, true);
+    }
+
+    private void punishUnlessBanned(Checked check, boolean firstTry) {
         server.banned(check.player())
                 .whenCompleteAsync(
                         (banned, error) -> {
                             if (error == null) {
                                 finish(check, banned ? BANNED : null);
                             } else {
-                                server.retry(() -> punish(check, null));
+                                server.retry(
+                                        firstTry,
+                                        check.nick() + " quit during the check, the ban is not known yet",
+                                        error,
+                                        () -> punishUnlessBanned(check, false));
                             }
                         },
                         server::run);

@@ -127,7 +127,12 @@ public class CheatHunterPaper extends JavaPlugin {
         getServer().getScheduler().cancelTasks(this);
         getServer().getMessenger().unregisterOutgoingPluginChannel(this);
         getServer().getMessenger().unregisterIncomingPluginChannel(this);
-        start(directory, settings, messages);
+        try {
+            start(directory, settings, messages);
+        } catch (RuntimeException e) {
+            getSLF4JLogger().error("CheatHunter did not start after the reload");
+            throw e;
+        }
         getServer().getOnlinePlayers().forEach(Player::updateCommands);
         getSLF4JLogger().info("The config was reloaded");
         sender.send(messages.reloaded());
@@ -282,7 +287,8 @@ public class CheatHunterPaper extends JavaPlugin {
                 menu,
                 (player, target) -> {
                     if (bungee == null) {
-                        api.connect(player, target);
+                        server.warnOnFailure(
+                                api.connect(player, target), player.nick() + " was not moved to " + target);
                     } else {
                         bungee.connect(((PaperPlayer) player).player(), target);
                     }

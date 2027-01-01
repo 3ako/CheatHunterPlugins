@@ -8,7 +8,9 @@ import ch.zako.cheathunter.server.config.ProcedureSettings;
 import ch.zako.cheathunter.server.platform.GameServer;
 import ch.zako.cheathunter.server.platform.ServerPlayer;
 import jakarta.annotation.Nullable;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -40,7 +42,7 @@ class Departures {
     // left this server while being checked
     Set<UUID> away = new HashSet<>();
     // a check asked for before the quit may still start
-    Set<UUID> justQuit = new HashSet<>();
+    Map<UUID, Object> justQuit = new HashMap<>();
     // gone, maybe because of a ban
     Set<UUID> maybeBanned = new HashSet<>();
     // quit, and the moderators already know that only they can punish
@@ -109,7 +111,7 @@ class Departures {
 
     // the check of a player who is not here has just started
     void startedAway(UUID id) {
-        if (!justQuit.remove(id)) {
+        if (justQuit.remove(id) == null) {
             return;
         }
         if (settings.quitCommandsBehindProxy()) {
@@ -136,8 +138,9 @@ class Departures {
     void quit(UUID id) {
         Checked check = players.get(id);
         if (check == null) {
-            justQuit.add(id);
-            server.later(JUST_QUIT_SECONDS, () -> justQuit.remove(id));
+            Object mark = new Object();
+            justQuit.put(id, mark);
+            server.later(JUST_QUIT_SECONDS, () -> justQuit.remove(id, mark));
             return;
         }
         quit(check, quits.excuse(check.nick()));
@@ -154,7 +157,7 @@ class Departures {
                     if (now != null) {
                         String excuse = quits.over(now, status);
                         if (excuse == null && !quits.canPunish(now)) {
-                            keepUnlessBanned(now);
+                            keepUnlessBanned(now, true);
                             return;
                         }
                         end(now, excuse == null ? others : CompletableFuture.completedFuture(excuse));
@@ -163,7 +166,7 @@ class Departures {
                 server::run);
     }
 
-    private void keepUnlessBanned(Checked check) {
+    private void keepUnlessBanned(Checked check, boolean firstTry) {
         server.banned(check.player())
                 .whenCompleteAsync(
                         (banned, error) -> {
@@ -172,7 +175,11 @@ class Departures {
                                 return;
                             }
                             if (error != null) {
-                                server.retry(() -> keepUnlessBanned(check));
+                                server.retry(
+                                        firstTry,
+                                        check.nick() + " quit during the check, the ban is not known yet",
+                                        error,
+                                        () -> keepUnlessBanned(check, false));
                             } else if (banned) {
                                 end(now, QuitPunisher.BANNED);
                             } else if (forModerators.add(now.player())) {

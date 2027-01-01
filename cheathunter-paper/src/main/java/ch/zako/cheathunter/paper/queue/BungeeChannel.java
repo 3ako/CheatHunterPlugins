@@ -94,9 +94,7 @@ public class BungeeChannel implements PluginMessageListener, Listener {
         String nick = event.getPlayer().getName();
         server.later(LEFT_SECONDS, () -> {
             if (server.player(player) == null) {
-                of(player, nick)
-                        .filter(check -> name.equals(check.server()))
-                        .forEach(check -> api.place(check.checkId(), null));
+                of(player, nick).filter(check -> name.equals(check.server())).forEach(check -> place(check, null));
             }
         });
     }
@@ -105,8 +103,20 @@ public class BungeeChannel implements PluginMessageListener, Listener {
         if (!name.isEmpty()) {
             of(player.getUniqueId(), player.getName())
                     .filter(check -> !name.equals(check.server()))
-                    .forEach(check -> api.place(check.checkId(), name));
+                    .forEach(check -> place(check, name));
         }
+    }
+
+    private void place(HeldCheck check, @Nullable String place) {
+        api.place(check.checkId(), place).whenComplete((done, error) -> {
+            if (error != null) {
+                server.logger()
+                        .debug(
+                                "CheatHunter does not know where the player of {} is: {}",
+                                check.checkId(),
+                                error.toString());
+            }
+        });
     }
 
     private Stream<HeldCheck> of(UUID player, String nick) {

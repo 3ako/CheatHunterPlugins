@@ -72,6 +72,10 @@ public class CheatHunterVelocity implements CheatHunterApi {
     @NonFinal
     HoldRelay holds;
 
+    // with the config of the last start
+    @NonFinal
+    Runnable restart;
+
     // null: turned off
     @NonFinal
     @Nullable ScheduledTask updates;
@@ -104,25 +108,47 @@ public class CheatHunterVelocity implements CheatHunterApi {
         start(config, BackendSettings.read(config));
     }
 
-    // false: the new config is wrong, the old one stays in use
+    // false: the new config is wrong or does not start, the old one stays in use
     private boolean reload() {
         reloading.lock();
         try {
-            ConfigurationNode config = YamlFiles.read(directory, YamlFiles.CONFIG);
-            BackendSettings settings = BackendSettings.read(config);
+            ConfigurationNode config;
+            BackendSettings settings;
+            try {
+                config = YamlFiles.read(directory, YamlFiles.CONFIG);
+                settings = BackendSettings.read(config);
+            } catch (IOException | RuntimeException e) {
+                logger.warn("The config was not reloaded, the old one is still in use: {}", e.getMessage());
+                return false;
+            }
+            Runnable old = restart;
             stop();
-            start(config, settings);
+            try {
+                start(config, settings);
+            } catch (RuntimeException e) {
+                logger.warn("CheatHunter did not start with the new config, going back to the old one", e);
+                stop();
+                goBack(old);
+                return false;
+            }
             logger.info("The config was reloaded");
             return true;
-        } catch (IOException | RuntimeException e) {
-            logger.warn("The config was not reloaded, the old one is still in use: {}", e.getMessage());
-            return false;
         } finally {
             reloading.unlock();
         }
     }
 
+    private void goBack(Runnable old) {
+        try {
+            old.run();
+        } catch (RuntimeException e) {
+            stop();
+            logger.error("CheatHunter did not start with the old config either and is off", e);
+        }
+    }
+
     private void start(ConfigurationNode config, BackendSettings settings) {
+        restart = () -> start(config, settings);
         language = config.node("language").getString("").strip();
         if (settings.key().isEmpty()) {
             logger.warn("No server key in {}, CheatHunter is off", directory.resolve(YamlFiles.CONFIG));

@@ -119,6 +119,10 @@ class ModeratorCalls {
 
     // sent until the backend takes it, unless the check is over
     private void send(UUID id) {
+        send(id, true);
+    }
+
+    private void send(UUID id, boolean firstTry) {
         Call call = calls.get(id);
         if (call == null || !queueRuns) {
             return;
@@ -139,9 +143,10 @@ class ModeratorCalls {
                                 server.logger()
                                         .warn("The call for check {} was refused: {}", call.check(), error.toString());
                             } else {
-                                server.retry(() -> {
+                                String problem = "The call for check " + call.check() + " was not sent";
+                                server.retry(firstTry, problem, error, () -> {
                                     if (calls.get(id) == call) {
-                                        send(id);
+                                        send(id, false);
                                     }
                                 });
                             }

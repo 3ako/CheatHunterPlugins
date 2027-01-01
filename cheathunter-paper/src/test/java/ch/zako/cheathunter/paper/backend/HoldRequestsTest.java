@@ -18,6 +18,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRegisterChannelEvent;
 import org.junit.jupiter.api.Test;
+import org.slf4j.Logger;
 
 class HoldRequestsTest {
     private final List<Runnable> later = new ArrayList<>();
@@ -59,5 +60,37 @@ class HoldRequestsTest {
         later.forEach(Runnable::run);
         holds.onChannel(registered);
         assertEquals(3, requests);
+    }
+
+    @Test
+    void aProxyThatDoesNotAnswerIsInTheLogOnce() {
+        List<String> warnings = new ArrayList<>();
+        Logger logger = (Logger) Proxy.newProxyInstance(
+                Logger.class.getClassLoader(), new Class<?>[] {Logger.class}, (proxy, method, arguments) -> {
+                    warnings.add(method.getName());
+                    return null;
+                });
+        GameServer server = (GameServer) Proxy.newProxyInstance(
+                GameServer.class.getClassLoader(), new Class<?>[] {GameServer.class}, (proxy, method, arguments) -> {
+                    if (method.getName().equals("logger")) {
+                        return logger;
+                    }
+                    later.add((Runnable) arguments[1]);
+                    return null;
+                });
+        boolean[] works = {false};
+        BackendApi api = new BackendApi(
+                (asker, action, body) -> works[0]
+                        ? CompletableFuture.completedFuture(new Reply(200, "{\"checks\":[]}"))
+                        : CompletableFuture.failedFuture(new IllegalStateException("no answer")),
+                new EventBus());
+        HoldRequests holds = new HoldRequests(null, server, api);
+
+        for (boolean answer : new boolean[] {false, false, true, false}) {
+            works[0] = answer;
+            holds.ask(player);
+            later.forEach(Runnable::run);
+        }
+        assertEquals(List.of("warn", "warn"), warnings);
     }
 }

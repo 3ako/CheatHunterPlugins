@@ -10,6 +10,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import lombok.experimental.NonFinal;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -26,6 +27,9 @@ public class HoldRequests implements Listener {
     GameServer server;
     BackendApi api;
     Set<UUID> asked = new HashSet<>();
+
+    @NonFinal
+    volatile boolean failing;
 
     // not the join: the proxy cannot be reached yet
     @EventHandler
@@ -46,7 +50,17 @@ public class HoldRequests implements Listener {
         // a client can register the channel without end
         if (ProxyTransport.reachesProxy(player) && asked.add(id)) {
             server.later(AGAIN_SECONDS, () -> asked.remove(id));
-            api.hold(new PaperPlayer(plugin, player));
+            api.hold(new PaperPlayer(plugin, player)).whenComplete((done, error) -> {
+                // once until it works: without the plugin on the proxy a client can cause it again and again
+                if (error != null && !failing) {
+                    server.logger()
+                            .warn(
+                                    "The proxy did not answer, a check of {} would not be known here: {}",
+                                    player.getName(),
+                                    error.toString());
+                }
+                failing = error != null;
+            });
         }
     }
 }

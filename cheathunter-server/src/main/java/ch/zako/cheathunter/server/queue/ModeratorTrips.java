@@ -10,10 +10,8 @@ import ch.zako.cheathunter.server.platform.Travel;
 import jakarta.annotation.Nullable;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import lombok.AccessLevel;
@@ -32,15 +30,16 @@ class ModeratorTrips {
     Predicate<ServerPlayer> allowed;
 
     // came to this server just now, maybe for a player they have taken
-    Set<UUID> arrived = new HashSet<>();
+    Map<UUID, Object> arrived = new HashMap<>();
     // by check: claims whose moderator is already with the player
     Map<UUID, HeldCheck.Claim> met = new HashMap<>();
     // by check: the last try to go to its player
     Map<UUID, Object> trips = new HashMap<>();
 
     void arrived(ServerPlayer player) {
-        arrived.add(player.id());
-        server.later(TRAVEL_SECONDS, () -> arrived.remove(player.id()));
+        Object mark = new Object();
+        arrived.put(player.id(), mark);
+        server.later(TRAVEL_SECONDS, () -> arrived.remove(player.id(), mark));
     }
 
     void left(ServerPlayer player) {
@@ -59,7 +58,7 @@ class ModeratorTrips {
                 continue;
             }
             // who was here before the claim went to the player by the click
-            if (arrived.contains(moderator.id()) && allowed.test(moderator)) {
+            if (arrived.containsKey(moderator.id()) && allowed.test(moderator)) {
                 moderator.teleport(target);
             }
         }
@@ -89,7 +88,7 @@ class ModeratorTrips {
         // left while the claim was on its way
         if (waiting.server() == null) {
             moderator.send(Messages.forPlayer(messages.queue().noPlace(), waiting.playerNick()));
-            api.unclaim(waiting.checkId(), moderator);
+            unclaim(waiting, moderator);
             return;
         }
         Object trip = new Object();
@@ -107,7 +106,13 @@ class ModeratorTrips {
                     Messages.forPlayer(messages.queue().notMoved(), waiting.playerNick()),
                     "server",
                     Messages.plain(waiting.server())));
-            api.unclaim(waiting.checkId(), stayed);
+            unclaim(waiting, stayed);
         });
+    }
+
+    private void unclaim(Waiting waiting, ServerPlayer moderator) {
+        server.warnOnFailure(
+                api.unclaim(waiting.checkId(), moderator),
+                "The claim of " + waiting.playerNick() + " was not taken back");
     }
 }
