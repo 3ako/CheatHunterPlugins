@@ -24,7 +24,7 @@ Copy the jar to `plugins/`, start the server, write your key to `plugins/CheatHu
 | **One server** | Paper | Paper, with `mode: standalone` |
 | **Network with Velocity** | Velocity and every Paper server | only Velocity |
 
-A network with Velocity must have player information forwarding turned on. With `mode: proxy` on a server without it the plugin writes a warning and does not connect.
+A network with Velocity must have player information forwarding turned on. With `mode: proxy` on a server without it the plugin writes a warning and does not connect. `mode: proxy` needs CheatHunter on the proxy itself: without it checks do not work, so set `mode: standalone` on the game servers then.
 
 > [!WARNING]
 > The key gives access to CheatHunter in the name of your server. Do not publish `config.yml`.
