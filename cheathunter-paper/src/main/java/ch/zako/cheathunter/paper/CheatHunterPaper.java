@@ -76,7 +76,7 @@ public class CheatHunterPaper extends JavaPlugin {
 
     @Nullable CheckLog checkLog;
 
-    // null: behind a proxy that this plugin is not on, or this server does not let plugins see connections
+    // null: not in mode proxy, or this server does not let plugins see connections
     @Nullable Connections connections;
 
     final PaperCommands commands = new PaperCommands(this, server, api, this::reload);
@@ -148,10 +148,10 @@ public class CheatHunterPaper extends JavaPlugin {
         if (!settings.apiOnly() && procedure.enabled()) {
             logPunishments(settings.procedure(), procedureSettings, hiddenProxy);
         }
-        if (!hiddenProxy) {
-            watchConnections(!standalone);
+        if (!standalone) {
+            watchConnections();
         }
-        listen(settings, procedureSettings, messages, place, standalone);
+        listen(settings, messages, place, standalone);
         server.players().forEach(procedure::appeared);
         server.repeat(
                 ResultWatch.TICK_SECONDS,
@@ -216,12 +216,7 @@ public class CheatHunterPaper extends JavaPlugin {
                         used.quitCommands());
     }
 
-    private void listen(
-            Settings settings,
-            ProcedureSettings procedureSettings,
-            Messages messages,
-            PaperHoldingPlace place,
-            boolean standalone) {
+    private void listen(Settings settings, Messages messages, PaperHoldingPlace place, boolean standalone) {
         ProcedureListener listener = new ProcedureListener(
                 this,
                 server,
@@ -230,8 +225,7 @@ public class CheatHunterPaper extends JavaPlugin {
                 messages,
                 settings.procedure().allowedCommands(),
                 standalone,
-                ProcedureListener.broken(
-                        procedureSettings, player -> connections != null && connections.brokenByClient(player)));
+                player -> connections == null || connections.lostToProxy(player));
         getServer().getPluginManager().registerEvents(new OwnTeleports(place), this);
         getServer().getPluginManager().registerEvents(listener, this);
         if (settings.procedure().checkChat()) {
@@ -254,19 +248,18 @@ public class CheatHunterPaper extends JavaPlugin {
         server.run(() -> getServer().getOnlinePlayers().forEach(requests::ask));
     }
 
-    private void watchConnections(boolean behindProxy) {
+    private void watchConnections() {
         try {
             if (connections == null) {
                 Connections created = new Connections();
                 created.install();
                 connections = created;
             }
-            connections.setBehindProxy(behindProxy);
             getServer().getPluginManager().registerEvents(connections, this);
         } catch (LinkageError e) {
             getSLF4JLogger()
                     .warn(
-                            "This server version does not show how a connection ended, killing the game is not a quit",
+                            "This server version does not show how a connection ended, an error on this server during a check is not a quit",
                             e);
         }
     }

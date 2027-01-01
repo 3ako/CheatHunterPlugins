@@ -1,19 +1,16 @@
 package ch.zako.cheathunter.server.procedure;
 
+import ch.zako.cheathunter.api.Release;
 import ch.zako.cheathunter.core.backend.message.CheckStatus;
 import ch.zako.cheathunter.core.event.BasicPlayer;
 import ch.zako.cheathunter.server.config.ProcedureSettings;
 import ch.zako.cheathunter.server.platform.GameServer;
 import jakarta.annotation.Nullable;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
-import java.util.regex.Pattern;
-import java.util.stream.Stream;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -23,16 +20,13 @@ import lombok.experimental.FieldDefaults;
 class QuitPunisher {
     // a stop of this server or a ban by hand may follow the quit
     private static final int WAIT_SECONDS = 3;
-    private static final int BAN_SECONDS = 5;
     static final String BANNED = "banned by hand";
-    private static final Pattern BAN = Pattern.compile("/?(\\w+:)?(temp|ip)*ban(-?ip)?");
 
     GameServer server;
     ProcedureSettings settings;
     OutcomeCommands outcomeCommands;
     // by nick in lower case: why quit-commands must not run, null: they run
     Map<String, CompletableFuture<String>> excuses = new HashMap<>();
-    Set<String> bannedByHand = new HashSet<>();
 
     void quit(String player) {
         if (!settings.quitCommandsBehindProxy()) {
@@ -47,44 +41,19 @@ class QuitPunisher {
         });
     }
 
-    // by a moderator or the console: a second ban would replace theirs
-    void commandUsed(String line) {
-        String[] words = line.toLowerCase(Locale.ROOT).split(" ");
-        // the first argument only: a nick may also stand in the reason of somebody else's ban
-        if (BAN.matcher(words[0]).matches()) {
-            Stream.of(words)
-                    .skip(1)
-                    .filter(word -> !word.isEmpty() && !word.startsWith("-"))
-                    .findFirst()
-                    .ifPresent(nick -> {
-                        CompletableFuture<String> excuse = excuses.get(nick);
-                        if (excuse != null) {
-                            excuse.complete(BANNED);
-                        }
-                        bannedByHand.add(nick);
-                        server.later(BAN_SECONDS, () -> bannedByHand.remove(nick));
-                    });
-        }
-    }
-
-    // once for every ban
-    boolean takeBanByHand(String nick) {
-        return bannedByHand.remove(nick.toLowerCase(Locale.ROOT));
-    }
-
     CompletableFuture<String> excuse(String nick) {
         return excuses.getOrDefault(nick.toLowerCase(Locale.ROOT), CompletableFuture.completedFuture(null));
     }
 
     // status null: the site does not answer
-    @Nullable String doubt(@Nullable CheckStatus status) {
-        if (!settings.quitCommandsBehindProxy()) {
+    @Nullable String over(Checked check, @Nullable CheckStatus status) {
+        if (status == null) {
             return null;
         }
-        if (status == null) {
-            return "the site does not answer";
-        }
-        return status.pcRecentlyChecked() || status.cancelled() ? "the check was already over" : null;
+        boolean over = status.pcRecentlyChecked()
+                || status.cancelled()
+                || status.uploaded() && check.release() == Release.AFTER_UPLOAD;
+        return over ? "the check was already over" : null;
     }
 
     boolean canPunish(Checked check) {

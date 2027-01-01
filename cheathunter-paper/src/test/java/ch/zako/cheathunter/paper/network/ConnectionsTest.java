@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.lang.reflect.Proxy;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
+import java.util.List;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
@@ -21,41 +22,39 @@ import org.junit.jupiter.api.Test;
 class ConnectionsTest {
     private static final UUID ID = new UUID(0, 1);
     private static final InetSocketAddress ADDRESS = new InetSocketAddress("127.0.0.1", 5);
+    // it forwards another IP
+    private static final InetSocketAddress PROXY = new InetSocketAddress("10.0.0.1", ADDRESS.getPort());
 
-    private Connections connections = new Connections();
-    private EmbeddedChannel channel = connect(ADDRESS);
+    private final Connections connections = new Connections();
+    private EmbeddedChannel channel = connect();
 
     @Test
-    void aKilledClientBreaksTheConnectionItself() {
+    void theProxyIsGone() {
         channel.pipeline().fireExceptionCaught(new IOException("Connection reset"));
         channel.close();
-        assertTrue(connections.brokenByClient(ID));
+        assertTrue(connections.lostToProxy(ID));
     }
 
     @Test
-    void aClientThatSendsABadPacketDoesSoToo() {
-        channel.pipeline().fireExceptionCaught(new DecoderException("bad packet"));
-        channel.close();
-        assertTrue(connections.brokenByClient(ID));
+    void anErrorHereEndsTheConnection() {
+        for (Exception error : List.of(new DecoderException("bad packet"), new IllegalStateException("handler"))) {
+            channel = connect();
+            channel.pipeline().fireExceptionCaught(error);
+            channel.pipeline().fireExceptionCaught(new IOException("Connection reset"));
+            assertFalse(connections.lostToProxy(ID));
+        }
     }
 
     @Test
-    void anErrorOfAHandlerDoesNot() {
-        channel.pipeline().fireExceptionCaught(new IllegalStateException("handler"));
-        channel.pipeline().fireExceptionCaught(new IOException("Connection reset"));
-        assertFalse(connections.brokenByClient(ID));
-    }
-
-    @Test
-    void anErrorAfterTheServerHasClosedDoesNot() {
+    void anErrorAfterTheServerHasClosedIsNotOfTheProxy() {
         channel.pipeline().close();
         channel.pipeline().fireExceptionCaught(new IOException("Broken pipe"));
-        assertFalse(connections.brokenByClient(ID));
+        assertFalse(connections.lostToProxy(ID));
     }
 
     @Test
-    void anUnknownPlayerDoesNot() {
-        assertFalse(connections.brokenByClient(new UUID(0, 2)));
+    void theProxyTellsAboutAnUnknownPlayer() {
+        assertTrue(connections.lostToProxy(new UUID(0, 2)));
     }
 
     @Test
@@ -67,28 +66,11 @@ class ConnectionsTest {
         assertTrue(channel.isActive());
     }
 
-    @Test
-    void behindAProxyOnlyABadPacketIsOfTheClient() {
-        behindProxy();
-        channel.pipeline().fireExceptionCaught(new IOException("Connection reset"));
-        assertFalse(connections.brokenByClient(ID), "the proxy crashed");
-        behindProxy();
-        channel.pipeline().fireExceptionCaught(new DecoderException("bad packet"));
-        assertTrue(connections.brokenByClient(ID));
-    }
-
-    private void behindProxy() {
-        connections = new Connections();
-        connections.setBehindProxy(true);
-        channel = connect(new InetSocketAddress("10.0.0.1", ADDRESS.getPort()));
-    }
-
-    // remote: the end of the connection, a proxy forwards another IP
-    private EmbeddedChannel connect(SocketAddress remote) {
+    private EmbeddedChannel connect() {
         EmbeddedChannel created = new EmbeddedChannel() {
             @Override
             protected SocketAddress remoteAddress0() {
-                return remote;
+                return PROXY;
             }
         };
         created.pipeline().addLast("packet_handler", new ChannelInboundHandlerAdapter() {

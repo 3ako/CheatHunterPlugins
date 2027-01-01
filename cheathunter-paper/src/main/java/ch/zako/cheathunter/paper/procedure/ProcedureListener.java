@@ -3,7 +3,6 @@ package ch.zako.cheathunter.paper.procedure;
 import ch.zako.cheathunter.paper.platform.PaperPlayer;
 import ch.zako.cheathunter.paper.platform.PaperText;
 import ch.zako.cheathunter.server.config.Messages;
-import ch.zako.cheathunter.server.config.ProcedureSettings;
 import ch.zako.cheathunter.server.platform.GameServer;
 import ch.zako.cheathunter.server.procedure.Procedure;
 import ch.zako.cheathunter.server.procedure.Relocation;
@@ -20,8 +19,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
-import org.bukkit.command.Command;
-import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -41,14 +38,13 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
-import org.bukkit.event.server.ServerCommandEvent;
 import org.bukkit.plugin.Plugin;
 
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ProcedureListener implements Listener {
     private static final String TIMED_OUT = "Timed out";
-    private static final String BAD_PACKET = "Bad packet";
+    private static final String BROKEN = "Connection error";
 
     Plugin plugin;
     GameServer server;
@@ -58,7 +54,7 @@ public class ProcedureListener implements Listener {
     Set<String> allowedCommands;
     // false: only the proxy knows, a change of the server looks the same here
     boolean quitIsFinal;
-    Predicate<UUID> brokenByClient;
+    Predicate<UUID> lostToProxy;
     Map<UUID, String> kickReasons = new HashMap<>();
 
     @EventHandler
@@ -81,40 +77,26 @@ public class ProcedureListener implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
         String reason = kickReasons.remove(id);
-        boolean broken = brokenByClient.test(id);
-        boolean quit = quitIsFinal && quit(event.getReason(), reason, broken);
+        boolean quit = quitIsFinal && quit(event.getReason(), reason);
         procedure.left(
                 new PaperPlayer(plugin, event.getPlayer()),
-                quit ? null : kickReason(event.getReason(), reason, broken, quitIsFinal),
+                quit ? null : kickReason(event.getReason(), reason, !quitIsFinal && !lostToProxy.test(id)),
                 quit);
     }
 
-    // null: no kick. The proxy leaves it to this server to tell why this server ended the connection
-    @Nullable static String kickReason(
-            PlayerQuitEvent.QuitReason reason,
-            @Nullable String kickReason,
-            boolean brokenByClient,
-            boolean quitIsFinal) {
-        if (reason == PlayerQuitEvent.QuitReason.KICKED) {
-            return Objects.requireNonNullElse(kickReason, "");
-        }
-        boolean broken = reason == PlayerQuitEvent.QuitReason.ERRONEOUS_STATE && brokenByClient;
-        return broken && !quitIsFinal ? BAD_PACKET : null;
-    }
-
-    // behind a hidden proxy nobody knows who broke the connection: turned on, every loss is a quit
-    public static Predicate<UUID> broken(ProcedureSettings settings, Predicate<UUID> byClient) {
-        return settings.quitCommandsBehindProxy() ? player -> true : byClient;
-    }
-
-    static boolean quit(PlayerQuitEvent.QuitReason reason, @Nullable String kickReason, boolean brokenByClient) {
+    // null: no kick, or the proxy has to tell. brokenHere: it will not, this server ended the connection itself
+    @Nullable static String kickReason(PlayerQuitEvent.QuitReason reason, @Nullable String kickReason, boolean brokenHere) {
         return switch (reason) {
-            // a timeout comes as a kick too
-            case KICKED -> TIMED_OUT.equals(kickReason);
-            // a killed client, but also a bad packet or an error of another plugin
-            case ERRONEOUS_STATE -> brokenByClient;
-            default -> true;
+            case KICKED -> Objects.requireNonNullElse(kickReason, "");
+            case TIMED_OUT -> TIMED_OUT;
+            case ERRONEOUS_STATE -> brokenHere ? BROKEN : null;
+            default -> null;
         };
+    }
+
+    // any other kick may be a ban
+    static boolean quit(PlayerQuitEvent.QuitReason reason, @Nullable String kickReason) {
+        return reason != PlayerQuitEvent.QuitReason.KICKED || TIMED_OUT.equals(kickReason);
     }
 
     // falling is allowed: a player held in the air is kicked for flying
@@ -202,27 +184,6 @@ public class ProcedureListener implements Listener {
         }
         event.setCancelled(true);
         PaperText.send(event.getPlayer(), messages.commandBlocked());
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onModeratorCommand(PlayerCommandPreprocessEvent event) {
-        Player player = event.getPlayer();
-        if (player.hasPermission(Procedure.PERMISSION)
-                && !procedure.checks(player.getUniqueId())
-                && mayRun(player, event.getMessage())) {
-            procedure.commandUsed(event.getMessage());
-        }
-    }
-
-    static boolean mayRun(Player player, String line) {
-        Command command =
-                player.getServer().getCommandMap().getCommand(line.substring(1).split(" ", 2)[0]);
-        return command != null && command.testPermissionSilent(player);
-    }
-
-    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-    public void onConsoleCommand(ServerCommandEvent event) {
-        procedure.commandUsed(event.getCommand());
     }
 
     private void hold(PlayerEvent event, Cancellable action) {

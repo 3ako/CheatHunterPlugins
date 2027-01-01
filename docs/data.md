@@ -57,7 +57,9 @@ During a check the plugin sends the checked player short portions of random byte
 
 With `standalone` behind a proxy the plugin uses the channel `BungeeCord`: it asks the proxy for the name of its own server and moves a moderator to the server of a player they took. This name goes to the backend as `server`. The name from `check-log` does not.
 
-The plugin adds the handler `cheathunter-quit` to the connections of players. It only watches who ended the connection, to tell what the client did from an error of the server. The address of a player stays in memory while they are connected.
+### What the plugin watches with CheatHunter on the proxy
+
+With `mode: proxy` the plugin adds the handler `cheathunter-quit` to the connections on a Paper server. It only watches how a connection ended, to tell an error on this server from a change of the server. The address of a player stays in memory while they are connected.
 
 ### What the plugin does not send
 
@@ -87,7 +89,7 @@ The code limits a `burst` to 120 intervals, each from 100 to 5000 ms long and wi
 
 The plugin does not check that your moderator is really checking the nick from `watch`. You trust the backend with this. The same goes for `checks`: a listed player is frozen, unless `procedure.enabled` is `false` or `api-only` is `true`. The list can also end a check. It does not run commands itself, but holding a player starts your timer, and when that is over, or the player quits, your `timeout-commands` or `quit-commands` run.
 
-The list survives a restart of the game server and a change of the server in the network. Without a connection the plugin keeps the last list, stops the timers and punishes nobody for the time. Quitting the game is still punished, except with `quit-commands-behind-proxy`. The end of a hold is sent again until the backend takes it. A release from the queue for a player of another server is sent once: if the backend does not take it, the player stays held and in the queue. Moderators can still release players. If the backend refuses the server key, the plugin releases everybody.
+The list survives a restart of the game server and a change of the server in the network. Without a connection the plugin keeps the last list, stops the timers and punishes nobody for the time. Quitting the game is still punished. The end of a hold is sent again until the backend takes it. A release from the queue for a player of another server is sent once: if the backend does not take it, the player stays held and in the queue. Moderators can still release players. If the backend refuses the server key, the plugin releases everybody.
 
 The answers of the backend also have these effects:
 

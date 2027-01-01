@@ -1300,12 +1300,23 @@ class ProcedureTest {
     }
 
     @Test
-    void whoHasSentTheFilesMayQuit() {
+    void whoIsStillHeldAfterSendingTheFilesIsPunished() {
         list(held(CHECK, "done", null, ""));
+        assertTrue(procedure.frozen(suspect.id()));
         quit();
-        assertEquals(List.of(), server.consoleCommands);
+        assertEquals(List.of("quit Alex by Mod " + CHECK), server.consoleCommands);
         assertEquals(List.of(CheckEndEvent.Reason.LEFT), ends);
         assertEquals(List.of("left 9"), releases);
+    }
+
+    @Test
+    void aBanByIpIsABanToo() {
+        list(waiting(CHECK));
+        server.bannedAddresses.add(suspect.id());
+        kick("You have been IP banned");
+        server.pass(TIMER);
+        assertEquals(List.of(), server.consoleCommands);
+        assertEquals(List.of(CheckEndEvent.Reason.LEFT), ends);
     }
 
     @Test
@@ -1370,19 +1381,6 @@ class ProcedureTest {
         kick("Server is restarting");
         procedure.stop();
         server.pass(10);
-        assertEquals(List.of(), server.consoleCommands);
-    }
-
-    @Test
-    void aBanByHandEndsTheCheckWithoutASecondBan(@TempDir Path directory) throws IOException {
-        behindProxy(directory);
-        check(suspect, moderator, Release.BY_MODERATOR);
-        procedure.commandUsed("/ipban alex 30d cheats");
-        server.online.remove(suspect);
-        procedure.left(suspect, "Banned", false);
-        server.pass(TIMER);
-        assertEquals(List.of(CHECK), cancelled);
-        assertFalse(procedure.frozen(suspect.id()));
         assertEquals(List.of(), server.consoleCommands);
     }
 
@@ -1456,40 +1454,6 @@ class ProcedureTest {
         server.bansUnknown = false;
         server.pass(30);
         assertEquals(List.of("ban Alex by Mod"), server.consoleCommands);
-    }
-
-    @Test
-    void aKickLongAfterABanCommandIsAKick(@TempDir Path directory) throws IOException {
-        behindProxy(directory);
-        check(suspect, moderator, Release.BY_MODERATOR);
-        procedure.commandUsed("/ipban alex 30d cheats");
-        server.pass(5);
-        server.online.remove(suspect);
-        procedure.left(suspect, "Kicked for spamming", false);
-        assertEquals(List.of(), cancelled);
-    }
-
-    @ParameterizedTest
-    @ValueSource(
-            strings = {"/unban Alex", "/checkban Alex", "/litebans:kick Alex", "/ban Bob helped Alex", "/msg Alex ban"})
-    void aKickAfterAnotherCommandKeepsTheCheck(String command, @TempDir Path directory) throws IOException {
-        behindProxy(directory);
-        check(suspect, moderator, Release.BY_MODERATOR);
-        procedure.commandUsed(command);
-        server.online.remove(suspect);
-        procedure.left(suspect, "Kicked for spamming", false);
-        assertEquals(List.of(), cancelled);
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"/ban Alex", "tempban -s alex 7d", "/litebans:ipban Alex", "/banip Alex x", "/ban-ip Alex"})
-    void everyBanCommandEndsTheCheck(String command, @TempDir Path directory) throws IOException {
-        behindProxy(directory);
-        check(suspect, moderator, Release.BY_MODERATOR);
-        procedure.commandUsed(command);
-        server.online.remove(suspect);
-        procedure.left(suspect, "Banned", false);
-        assertEquals(List.of(CHECK), cancelled);
     }
 
     @Test
@@ -1699,41 +1663,41 @@ class ProcedureTest {
         behindProxy(directory);
         list(waiting(CHECK));
         quit();
-        procedure.commandUsed("/msg Alex ban");
-        procedure.commandUsed("/tempban alex 7d");
-        server.pass(3);
+        server.pass(2);
+        server.banned.add(suspect.id());
+        server.pass(TIMER);
         assertEquals(List.of(), server.consoleCommands);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/unban Alex", "/checkban Alex", "/ban Somebody", "/ban Bob helped Alex", "/msg Alex ban"})
-    void anotherCommandDoesNotCancelThePunishment(String command, @TempDir Path directory) throws IOException {
-        behindProxy(directory);
-        list(waiting(CHECK));
-        quit();
-        procedure.commandUsed(command);
-        server.pass(3);
-        assertEquals(1, server.consoleCommands.size());
-    }
-
-    @Test
-    void behindAProxyACheckThatIsOverIsNotPunished(@TempDir Path directory) throws IOException {
-        behindProxy(directory);
-        for (String over : List.of(
-                "{'status':'submitted'}",
-                "{'status':'failed','failureCode':'check_cancelled'}",
-                "{'status':'failed','failureCode':'check_device_cooldown'}")) {
+    @ValueSource(booleans = {true, false})
+    void aCheckThatIsOverIsNotPunished(boolean proxy, @TempDir Path directory) throws IOException {
+        if (proxy) {
+            behindProxy(directory);
+        }
+        for (String over : List.of("check_cancelled", "check_device_cooldown")) {
             check(suspect, moderator, Release.BY_MODERATOR);
-            status = over;
+            status = "{'status':'failed','failureCode':'" + over + "'}";
             quit();
             server.pass(3);
             server.online.add(suspect);
             procedure.appeared(suspect);
         }
-        list(held(CHECK, "done", null, ""));
+        check(suspect, null, Release.AFTER_UPLOAD);
+        status = "{'status':'submitted'}";
         quit();
         server.pass(3);
         assertEquals(List.of(), server.consoleCommands);
+    }
+
+    @Test
+    void behindAProxyWhoIsStillHeldAfterSendingTheFilesIsPunished(@TempDir Path directory) throws IOException {
+        behindProxy(directory);
+        check(suspect, moderator, Release.BY_MODERATOR);
+        status = "{'status':'submitted'}";
+        quit();
+        server.pass(3);
+        assertEquals(List.of("quit Alex by Mod " + CHECK), server.consoleCommands);
     }
 
     @Test
@@ -1747,14 +1711,40 @@ class ProcedureTest {
     }
 
     @Test
-    void behindAProxyNobodyIsPunishedWhileTheSiteDoesNotAnswer(@TempDir Path directory) throws IOException {
+    void behindAProxyAQuitIsPunishedOnceWhileTheSiteDoesNotAnswer(@TempDir Path directory) throws IOException {
         behindProxy(directory);
         list(waiting(CHECK));
         status = null;
+        siteDown = true;
         quit();
         server.pass(3);
-        assertEquals(List.of(), server.consoleCommands);
+        List<String> once = List.of("quit Alex by Mod " + CHECK);
+        assertEquals(once, server.consoleCommands);
         assertEquals(List.of(CheckEndEvent.Reason.LEFT), ends);
+
+        status = "{'status':'created'}";
+        siteDown = false;
+        list(waiting(CHECK));
+        server.online.add(suspect);
+        procedure.appeared(suspect);
+        assertFalse(procedure.frozen(suspect.id()));
+        quit();
+        server.pass(TIMER * 2);
+        assertEquals(once, server.consoleCommands);
+    }
+
+    @Test
+    void behindAProxyAQuitWithoutTheLinkIsPunishedOnce(@TempDir Path directory) throws IOException {
+        behindProxy(directory);
+        list(waiting(CHECK));
+        siteDown = true;
+        procedure.update(HoldUpdate.link(HoldUpdate.Link.DOWN));
+        quit();
+        server.pass(3);
+        siteDown = false;
+        list(waiting(CHECK));
+        server.pass(TIMER * 2);
+        assertEquals(List.of("quit Alex by Mod " + CHECK), server.consoleCommands);
     }
 
     @Test
@@ -1798,12 +1788,12 @@ class ProcedureTest {
     }
 
     @Test
-    void theSiteKnowsBeforeThePluginThatTheFilesAreSent() {
-        list(held(CHECK, "connected", null, ""));
+    void theSiteKnowsBeforeThePluginThatAnAutomaticCheckIsOver() {
+        check(suspect, null, Release.AFTER_UPLOAD);
         status = "{'status':'submitted'}";
         quit();
         assertEquals(List.of(), server.consoleCommands);
-        assertEquals(List.of("left 9"), releases);
+        assertEquals(List.of(CheckEndEvent.Reason.LEFT), ends);
     }
 
     @Test

@@ -4,7 +4,6 @@ import io.netty.channel.Channel;
 import io.netty.channel.ChannelDuplexHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelPromise;
-import io.netty.handler.codec.DecoderException;
 import jakarta.annotation.Nullable;
 import java.io.IOException;
 import lombok.AccessLevel;
@@ -19,19 +18,15 @@ class BreakDetector extends ChannelDuplexHandler {
 
     // only the first event counts: a close by the server is followed by errors of the network
     @NonFinal
-    @Nullable volatile Boolean byClient;
+    @Nullable volatile Boolean lost;
 
-    @NonFinal
-    volatile boolean badPacket;
-
-    // behind a proxy a lost connection says nothing about the client
-    boolean brokenByClient(boolean behindProxy) {
-        return Boolean.TRUE.equals(byClient) && (badPacket || !behindProxy);
+    boolean lost() {
+        return Boolean.TRUE.equals(lost);
     }
 
-    private void ended(boolean client) {
-        if (byClient == null) {
-            byClient = client;
+    private void ended(boolean network) {
+        if (lost == null) {
+            lost = network;
         }
     }
 
@@ -46,11 +41,8 @@ class BreakDetector extends ChannelDuplexHandler {
 
     @Override
     public void exceptionCaught(ChannelHandlerContext context, Throwable cause) {
-        // a bad packet is made by the client, any other error by a handler here
-        if (byClient == null) {
-            badPacket = cause instanceof DecoderException;
-        }
-        ended(cause instanceof IOException || cause instanceof DecoderException);
+        // any other error is of a bad packet or of a handler here
+        ended(cause instanceof IOException);
         context.fireExceptionCaught(cause);
     }
 

@@ -18,6 +18,9 @@ public interface GameServer {
     // by the server itself or LiteBans, on any server. The answer may come on another thread
     CompletableFuture<Boolean> banned(UUID id);
 
+    // a ban by IP does not name the player
+    boolean addressBanned(ServerPlayer player);
+
     Sender console();
 
     // false: there is no such command

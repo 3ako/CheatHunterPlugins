@@ -5,6 +5,7 @@ import ch.zako.cheathunter.server.platform.GameServer;
 import ch.zako.cheathunter.server.platform.Sender;
 import ch.zako.cheathunter.server.platform.ServerPlayer;
 import jakarta.annotation.Nullable;
+import java.net.InetSocketAddress;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -46,6 +47,14 @@ public record PaperServer(Plugin plugin) implements GameServer {
         return banned || !Bukkit.getPluginManager().isPluginEnabled("LiteBans")
                 ? CompletableFuture.completedFuture(banned)
                 : LiteBansList.banned(plugin, id);
+    }
+
+    @Override
+    public boolean addressBanned(ServerPlayer player) {
+        InetSocketAddress address = player.address();
+        return address != null
+                && address.getAddress() != null
+                && Bukkit.getIPBans().contains(address.getAddress().getHostAddress());
     }
 
     @Override

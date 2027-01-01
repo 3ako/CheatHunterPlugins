@@ -12,7 +12,7 @@ import java.net.InetSocketAddress;
 import net.kyori.adventure.text.Component;
 import org.junit.jupiter.api.Test;
 
-class ServerKickTest {
+class ServerKicksTest {
     @Test
     void aKickByAServerThatDoesNotHoldThePlayerIsAQuit() {
         Component spam = Component.translatable("disconnect.spam");
@@ -29,21 +29,34 @@ class ServerKickTest {
         assertFalse(isQuit(Component.translatable("velocity.error.internal-server-connection-error"), "a"));
     }
 
+    @Test
+    void whoIsGoneWithoutAKickHasQuit() {
+        assertTrue(new ServerKicks().quit(fake(Player.class)));
+    }
+
     private static boolean isQuit(Component reason, String holder) {
+        ServerKicks kicks = new ServerKicks();
+        Player player = fake(Player.class);
         RegisteredServer lobby =
                 fake(RegisteredServer.class, new ServerInfo("lobby", InetSocketAddress.createUnresolved("lobby", 1)));
-        return ServerKick.isQuit(
+        kicks.kicked(
                 new KickedFromServerEvent(
-                        fake(Player.class, null),
-                        lobby,
-                        reason,
-                        false,
-                        KickedFromServerEvent.DisconnectPlayer.create(Component.empty())),
+                        player, lobby, reason, false, KickedFromServerEvent.DisconnectPlayer.create(Component.empty())),
                 holder);
+        return kicks.quit(player);
     }
 
     private static <T> T fake(Class<T> type, Object answer) {
         return type.cast(Proxy.newProxyInstance(
                 type.getClassLoader(), new Class<?>[] {type}, (proxy, method, arguments) -> answer));
+    }
+
+    // equals and hashCode of their own: a set asks them
+    private static Player fake(Class<Player> type) {
+        return type.cast(Proxy.newProxyInstance(
+                type.getClassLoader(),
+                new Class<?>[] {type},
+                (proxy, method, arguments) ->
+                        method.getName().equals("hashCode") ? (Object) 1 : (Object) (proxy == arguments[0])));
     }
 }

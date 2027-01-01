@@ -174,6 +174,13 @@ class HoldRelayTest {
     }
 
     @Test
+    void aQuitIsToldBeforeTheSiteHasAnswered() {
+        claim(steve, "a");
+        relay.left(steve, true);
+        assertEquals(List.of("a UP null left"), take());
+    }
+
+    @Test
     void aKickIsNoQuit() {
         heldOnA();
         relay.left(steve, false);

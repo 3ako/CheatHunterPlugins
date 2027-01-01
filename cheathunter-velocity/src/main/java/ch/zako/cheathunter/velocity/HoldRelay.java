@@ -252,7 +252,7 @@ class HoldRelay {
                 places.tell(of(player, checks), null);
             }
             quits.forgetOld(this::held);
-            if (quit && server != null && link != null && link != HoldUpdate.Link.REFUSED) {
+            if (quit && server != null && link != HoldUpdate.Link.REFUSED) {
                 quits.add(id, player.getUsername(), server);
                 gameServers.send(server, HoldUpdate.quit(id));
             }

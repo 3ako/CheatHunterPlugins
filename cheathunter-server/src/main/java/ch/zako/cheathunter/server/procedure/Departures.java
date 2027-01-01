@@ -3,7 +3,6 @@ package ch.zako.cheathunter.server.procedure;
 import ch.zako.cheathunter.api.event.CheckEndEvent;
 import ch.zako.cheathunter.core.backend.message.CheckStatus;
 import ch.zako.cheathunter.core.event.BasicPlayer;
-import ch.zako.cheathunter.core.hold.HeldCheck;
 import ch.zako.cheathunter.server.config.Messages;
 import ch.zako.cheathunter.server.config.ProcedureSettings;
 import ch.zako.cheathunter.server.platform.GameServer;
@@ -23,7 +22,6 @@ import net.kyori.adventure.text.Component;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class Departures {
-    private static final String UPLOADED = "the files are in";
     // a ban may be written a little after its kick
     private static final int BAN_SECONDS = 3;
     // longer than an answer about a new check takes
@@ -80,7 +78,9 @@ class Departures {
                                     Component.text(kickReason)));
             journal.quit(player);
         }
-        if (quit) {
+        if (check != null && server.addressBanned(player)) {
+            end(check, QuitPunisher.BANNED);
+        } else if (quit) {
             quit(id);
         } else if (kickReason != null) {
             quitUnlessBanned(id);
@@ -93,10 +93,6 @@ class Departures {
             quit(id);
             return;
         }
-        if (quits.takeBanByHand(check.nick())) {
-            end(check, QuitPunisher.BANNED);
-            return;
-        }
         // a kick on this server is followed by the word of the proxy
         if (!maybeBanned.add(id)) {
             return;
@@ -105,12 +101,7 @@ class Departures {
         server.later(BAN_SECONDS, () -> {
             maybeBanned.remove(id);
             Checked now = players.same(check);
-            if (now == null) {
-                return;
-            }
-            if (quits.takeBanByHand(now.nick())) {
-                end(now, QuitPunisher.BANNED);
-            } else {
+            if (now != null) {
                 quit(now, others);
             }
         });
@@ -153,7 +144,7 @@ class Departures {
     }
 
     private void quit(Checked check, CompletableFuture<String> others) {
-        // the plugin may not have heard yet that the files are sent
+        // the plugin may not have heard yet that the check is over
         CompletableFuture<CheckStatus> known = held.linkLost()
                 ? CompletableFuture.completedFuture(null)
                 : backend.get().status(check.id());
@@ -161,8 +152,7 @@ class Departures {
                 (status, error) -> {
                     Checked now = players.same(check);
                     if (now != null) {
-                        boolean uploaded = now.client() == HeldCheck.Client.DONE || status != null && status.uploaded();
-                        String excuse = uploaded ? UPLOADED : quits.doubt(status);
+                        String excuse = quits.over(now, status);
                         if (excuse == null && !quits.canPunish(now)) {
                             keepUnlessBanned(now);
                             return;

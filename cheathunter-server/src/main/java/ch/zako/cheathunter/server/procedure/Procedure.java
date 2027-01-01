@@ -263,10 +263,6 @@ public class Procedure {
         returns.teleported(player);
     }
 
-    public void commandUsed(String line) {
-        quits.commandUsed(line);
-    }
-
     public void chat(ServerPlayer player, String text) {
         // the text last: a placeholder typed by the player stays as it is
         Component message =

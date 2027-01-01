@@ -168,7 +168,7 @@ The number is the priority: higher runs earlier, the default is 0. Cancelling do
 | `CONFESSED` | The player confessed. |
 | `TIMED_OUT` | The player did not start the program in time, and the timeout commands ran. |
 | `NO_MODERATOR` | The player asked for a moderator, and nobody came in time. |
-| `LEFT` | The player quit the game or was kicked before the release. The quit commands run, unless the files were already sent or the player is banned. With `quit-commands-behind-proxy` they run after the event, or are skipped. |
+| `LEFT` | The player quit the game or was kicked before the release. The quit commands run, unless the player is banned or the site says that the check was already over. With `quit-commands-behind-proxy` they run after the event, or are skipped. |
 | `PC_RECENTLY_CHECKED` | This computer was checked a short time ago. The player is released. |
 
 `CheckStartEvent` comes before the answer of CheatHunter, so a check can still fail to start after it. It also comes when a check of this player is already going on.

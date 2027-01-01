@@ -20,6 +20,7 @@ public class FakeServer implements GameServer {
     public String barText;
     public int barUpdates;
     public final Set<UUID> banned = new HashSet<>();
+    public final Set<UUID> bannedAddresses = new HashSet<>();
     public boolean bansUnknown;
     public boolean commandsFail;
     public boolean noSuchCommand;
@@ -70,6 +71,11 @@ public class FakeServer implements GameServer {
         return bansUnknown
                 ? CompletableFuture.failedFuture(new IllegalStateException("no database"))
                 : CompletableFuture.completedFuture(banned.contains(id));
+    }
+
+    @Override
+    public boolean addressBanned(ServerPlayer player) {
+        return bannedAddresses.contains(player.id());
     }
 
     @Override
