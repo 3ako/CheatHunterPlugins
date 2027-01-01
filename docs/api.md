@@ -67,9 +67,9 @@ On Paper, CheatHunter runs this check like one that a moderator starts with the 
 | `BY_MODERATOR` | A moderator releases the player. After a restart of the server or a change of the server in the network, CheatHunter no longer knows this and releases the player like with `AFTER_UPLOAD`. |
 | `AFTER_UPLOAD` | CheatHunter releases the player when the program has sent its data, before the verdict. If the data never comes, a moderator has to release the player. |
 
-If the player is already being checked, the future fails with `IllegalStateException` and no second check starts.
+If the player is already being checked, the future fails with `IllegalStateException` and no second check starts. It fails the same way for a player with the permission `cheathunter.exempt`.
 
-`Release` has no effect on Velocity and with `api-only: true`. There CheatHunter only registers the check.
+`Release` has no effect on Velocity and with `api-only: true`. There CheatHunter only registers the check and does not look at `cheathunter.exempt`.
 
 ## Check a player for a moderator
 
@@ -180,7 +180,7 @@ The number is the priority: higher runs earlier, the default is 0. Cancelling do
 | `CheckStartEvent`, `CheckResultEvent` | Every check that starts on this server, also with `api-only: true`. | Only checks that a plugin starts on the proxy. |
 | `CheckEndEvent`, `ConfessEvent`, `CheckQuitEvent` | Only checks that CheatHunter runs itself, with `procedure.enabled: true`. | Never. |
 
-CheatHunter runs a check itself when it starts with the command or with a `Release`. With a moderator in `startCheck`, your plugin runs the check and has to track its end and the exit of the player.
+CheatHunter runs a check itself when it starts with the command or with a `Release`. With a moderator in `startCheck`, your plugin runs the check and has to track its end and the exit of the player. CheatHunter does not look at `cheathunter.exempt` then.
 
 ## Threads
 
@@ -194,6 +194,6 @@ An exception in a listener goes to the log and does not stop the check.
 |---|---|---|
 | `IllegalArgumentException` | `startCheck` throws it | The player or the moderator is not online. |
 | `IllegalStateException` | `startCheck` throws it | The call is not on the main thread of Paper. |
-| `IllegalStateException` | The future fails with it | A listener cancelled the check, the player is already being checked, CheatHunter has no server key, or it cannot reach the proxy. |
+| `IllegalStateException` | The future fails with it | A listener cancelled the check, the player is already being checked or has `cheathunter.exempt`, CheatHunter has no server key, or it cannot reach the proxy. |
 | `RecentlyCheckedException` as the cause | The future fails with it | A player with this nick was checked a short time ago. |
 | Another exception | The future fails with it | CheatHunter refused the check or did not answer. The message has the reason. |

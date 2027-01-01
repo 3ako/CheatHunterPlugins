@@ -23,6 +23,8 @@ import net.kyori.adventure.text.event.ClickEvent;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class CheckToggle {
+    private static final String EXEMPT = "cheathunter.exempt";
+
     GameServer server;
     BackendApi api;
     Messages messages;
@@ -60,6 +62,10 @@ public class CheckToggle {
             moderator.send(messages.playerNotFound());
             return;
         }
+        if (player.hasPermission(EXEMPT)) {
+            moderator.send(Messages.forPlayer(messages.playerExempt(), player.nick()));
+            return;
+        }
         boolean hold = procedure.holds();
         CompletableFuture<StartedCheck> reply = api.startCheck(player, moderator, again, hold);
         asked++;
@@ -74,6 +80,9 @@ public class CheckToggle {
     public CompletableFuture<StartedCheck> startAutomatic(ServerPlayer player, Release release) {
         UUID id = player.id();
         String nick = player.nick();
+        if (player.hasPermission(EXEMPT)) {
+            return CompletableFuture.failedFuture(new IllegalStateException(nick + " has " + EXEMPT));
+        }
         // an anticheat flags many times in a row, each new check would replace the code
         if (procedure.checks(id) || !starting.add(id)) {
             return CompletableFuture.failedFuture(new IllegalStateException(nick + " is already being checked"));

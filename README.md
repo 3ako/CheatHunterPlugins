@@ -76,8 +76,11 @@ The freeze, teleport, timer, punishments and command name are set in [`config.ym
 | `cheathunter.link` | link an account |
 | `cheathunter.reload` | reload the config, on Paper and on Velocity |
 | `cheathunter.update` | see a message about a new plugin version on join, on Paper |
+| `cheathunter.exempt` | cannot be put on a check, on Paper. Nobody has it by default, operators neither |
 
-On Paper operators have all five by default. The check command itself needs `cheathunter.check`, so give `cheathunter.log`, `cheathunter.link` and `cheathunter.reload` together with it. The console needs no permissions. On Velocity, give `cheathunter.reload` with your permission plugin.
+On Paper operators have all of these except `cheathunter.exempt` by default. The check command itself needs `cheathunter.check`, so give `cheathunter.log`, `cheathunter.link` and `cheathunter.reload` together with it. The console needs no permissions. On Velocity, give `cheathunter.reload` with your permission plugin.
+
+`cheathunter.exempt` stops the check command, `again` and the automatic checks of other plugins on this server. A check that is already running goes on and is released as usual, also if another server of the network has started it: give the permission on every server. A wildcard such as `*` in a permission plugin gives it too. A plugin that runs a check itself has to look at the permission on its own.
 
 The settings on the site can turn on the removal of moderators who have no permission. A linked moderator without `cheathunter.check` then leaves the team when they join a server with the plugin or type the check command, so give the permission on every such server. Moderators who no longer join the game and other roles, for example admins, stay.
 

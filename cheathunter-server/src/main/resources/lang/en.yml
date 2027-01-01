@@ -1,5 +1,6 @@
 only-player: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ff8a80>Only players can use this command"
 player-not-found: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ff8a80>Player not found"
+player-exempt: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ff8a80><#ededed><player></#ededed> has the permission cheathunter.exempt and cannot be checked"
 unavailable: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ff8a80>The service is unavailable"
 refused: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ff8a80>Refused: <reason>"
 recently-checked: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ffd166>A player with the nick <#ff8a4c><player></#ff8a4c> was already checked <ago> ago. If the computer is the same, the check will not start: the next one is possible in <left>."

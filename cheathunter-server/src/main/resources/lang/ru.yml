@@ -1,5 +1,6 @@
 only-player: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ff8a80>Команда доступна только игроку"
 player-not-found: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ff8a80>Игрок не найден"
+player-exempt: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ff8a80>У <#ededed><player></#ededed> есть право cheathunter.exempt, проверить этого игрока нельзя"
 unavailable: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ff8a80>Сервис недоступен"
 refused: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ff8a80>Отказ: <reason>"
 recently-checked: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ffd166>Игрока с ником <#ff8a4c><player></#ff8a4c> уже проверяли <ago> назад. Если компьютер совпадёт, проверка не запустится: до новой ещё <left>."

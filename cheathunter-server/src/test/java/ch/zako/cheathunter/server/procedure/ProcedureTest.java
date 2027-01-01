@@ -653,6 +653,15 @@ class ProcedureTest {
     }
 
     @Test
+    void aCheckOfAnotherServerGoesOnForWhoIsExemptHere() {
+        suspect.permissions().add("cheathunter.exempt");
+        update(suspect, waiting(CHECK));
+        assertTrue(procedure.frozen(suspect.id()));
+        quit();
+        assertEquals(List.of("quit Alex by Mod " + CHECK), server.consoleCommands);
+    }
+
+    @Test
     void anAutomaticCheckFromTheListEndsWithTheUpload() {
         HeldCheck check = held(CHECK, "done", null, "");
         list(new HeldCheck(
