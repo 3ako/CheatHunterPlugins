@@ -26,7 +26,7 @@ class ProxyCommandTest {
         CommandDispatcher<CommandSource> dispatcher = new CommandDispatcher<>();
         dispatcher
                 .getRoot()
-                .addChild(new ProxyCommand(directory, () -> "en", () -> ++reloads > 0)
+                .addChild(new ProxyCommand(new ProxyTexts(directory, () -> "en"), () -> ++reloads > 0)
                         .build()
                         .getNode());
 

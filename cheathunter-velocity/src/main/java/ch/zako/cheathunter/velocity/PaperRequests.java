@@ -28,9 +28,17 @@ public class PaperRequests {
         if (!(event.getSource() instanceof ServerConnection server)) {
             return;
         }
-        ProxyChannel.Request received = ProxyChannel.decode(event.getData(), ProxyChannel.Request.class);
-        ProxyChannel.Request request =
-                RequestRules.check(received, server.getPlayer().getUniqueId());
+        try {
+            handle(server, event.getData());
+        } catch (RuntimeException e) {
+            logger.warn("Bad request from {}: {}", server.getServerInfo().getName(), e.toString());
+        }
+    }
+
+    private void handle(ServerConnection server, byte[] data) {
+        ProxyChannel.Request received = ProxyChannel.decode(data, ProxyChannel.Request.class);
+        ProxyChannel.Request request = RequestRules.check(
+                received, server.getPlayer().getUniqueId(), server.getPlayer().getUsername());
         if (request == null) {
             logger.warn("Forbidden request from {}: {}", server.getServerInfo().getName(), received.action());
             return;

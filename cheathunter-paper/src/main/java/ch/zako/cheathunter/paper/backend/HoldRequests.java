@@ -46,7 +46,7 @@ public class HoldRequests implements Listener {
         // a client can register the channel without end
         if (ProxyTransport.reachesProxy(player) && asked.add(id)) {
             server.later(AGAIN_SECONDS, () -> asked.remove(id));
-            api.checksElsewhere(new PaperPlayer(plugin, player));
+            api.hold(new PaperPlayer(plugin, player));
         }
     }
 }

@@ -138,11 +138,12 @@ public class CheatHunterPaper extends JavaPlugin {
         checkLog = new CheckLog(settings.checkLog(), directory, getSLF4JLogger(), Background::run);
         PaperHoldingPlace place = new PaperHoldingPlace(this, settings.procedure());
         boolean standalone = settings.mode() == Settings.Mode.STANDALONE;
-        boolean hiddenProxy = standalone && ProxyDetection.behindProxy(getServer());
+        boolean behindProxy = ProxyDetection.behindProxy(getServer());
+        boolean hiddenProxy = standalone && behindProxy;
         ProcedureSettings procedureSettings = settings.procedure().behindProxy(hiddenProxy);
         procedure = createProcedure(settings, procedureSettings, messages, place);
         transport = settings.mode() == Settings.Mode.PROXY
-                ? site.throughProxy(settings, procedure, this::updateQueue)
+                ? site.throughProxy(settings, procedure, this::updateQueue, behindProxy)
                 : site.direct(settings, procedure, this::updateHeld, this::updateQueue);
         if (!settings.apiOnly() && procedure.enabled()) {
             logPunishments(settings.procedure(), procedureSettings, hiddenProxy);

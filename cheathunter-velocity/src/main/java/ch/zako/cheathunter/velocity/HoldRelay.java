@@ -1,6 +1,5 @@
 package ch.zako.cheathunter.velocity;
 
-import ch.zako.cheathunter.core.backend.message.HeldElsewhere;
 import ch.zako.cheathunter.core.hold.HeldCheck;
 import ch.zako.cheathunter.core.hold.HoldUpdate;
 import ch.zako.cheathunter.core.proxy.ProxyChannel;
@@ -8,8 +7,10 @@ import ch.zako.cheathunter.core.queue.QueueUpdate;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.ServerConnection;
+import jakarta.annotation.Nullable;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -17,7 +18,6 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.BiFunction;
-import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
@@ -25,6 +25,8 @@ import lombok.experimental.NonFinal;
 // a game server is reached only through a player on it, so it gets the checks of the players it has
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class HoldRelay {
+    private static final int MAX_CREATORS = 1000;
+
     ProxyServer proxy;
     // a claim must not send an older list after a newer one
     ReentrantLock lock = new ReentrantLock();
@@ -43,6 +45,14 @@ class HoldRelay {
     Map<UUID, String> holders = new HashMap<>();
     // by check, also after the player has left the network
     Map<UUID, String> servers = new HashMap<>();
+
+    // by check: the server that has started it, also before the list names the check
+    Map<UUID, String> creators = new LinkedHashMap<>() {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<UUID, String> eldest) {
+            return size() > MAX_CREATORS;
+        }
+    };
 
     // null: the backend has never sent a list
     @NonFinal
@@ -126,6 +136,37 @@ class HoldRelay {
         }
     }
 
+    // null: nobody holds this player
+    @Nullable String holder(UUID player) {
+        lock.lock();
+        try {
+            return holders.get(player);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    // false also for a check that this proxy does not know: it may have been restarted
+    boolean foreign(UUID check, String server) {
+        lock.lock();
+        try {
+            String owner = servers.getOrDefault(check, creators.get(check));
+            return owner != null && !owner.equals(server);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    // the player waits for any moderator of the network
+    boolean queued(UUID check) {
+        lock.lock();
+        try {
+            return checks.stream().anyMatch(held -> held.checkId().equals(check) && held.attention() != null);
+        } finally {
+            lock.unlock();
+        }
+    }
+
     // the server that asked frees a player of its own itself
     void released(UUID check, String asker) {
         lock.lock();
@@ -147,16 +188,17 @@ class HoldRelay {
     }
 
     // the backend may give out a released check again
-    void created(UUID check) {
+    void created(UUID check, String server) {
         lock.lock();
         try {
             released.remove(check);
+            creators.put(check, server);
         } finally {
             lock.unlock();
         }
     }
 
-    HeldElsewhere claim(Player player, String server) {
+    void claim(Player player, String server) {
         lock.lock();
         try {
             String last = holders.put(player.getUniqueId(), server);
@@ -174,10 +216,6 @@ class HoldRelay {
                 queue.show(List.of(server), released);
                 places.tell(of(player, checks), server);
             }
-            return new HeldElsewhere(servers.entrySet().stream()
-                    .filter(entry -> !entry.getValue().equals(server))
-                    .map(Map.Entry::getKey)
-                    .collect(Collectors.toSet()));
         } finally {
             lock.unlock();
         }

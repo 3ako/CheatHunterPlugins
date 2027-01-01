@@ -90,19 +90,20 @@ public class CheatHunterVelocity implements CheatHunterApi {
     public void onInit(ProxyInitializeEvent event) throws IOException {
         CheatHunterProvider.register(this);
         holds = new HoldRelay(proxy, this::tellPlace);
+        ProxyTexts texts = new ProxyTexts(directory, () -> language);
         // without a key as well: otherwise clients reach the game servers through this channel
         proxy.getChannelRegistrar().register(GameServers.CHANNEL);
         proxy.getEventManager()
                 .register(
                         this,
                         new PaperRequests(
-                                new RequestHandler(() -> cheatHunter, holds, new GameServers(proxy)), logger));
+                                new RequestHandler(() -> cheatHunter, holds, new GameServers(proxy), texts), logger));
         // game servers release their players themselves
         proxy.getScheduler()
                 .buildTask(this, () -> api.results().tick(Runnable::run, uploaded -> {}, (check, earlier) -> {}))
                 .repeat(ResultWatch.TICK_SECONDS, TimeUnit.SECONDS)
                 .schedule();
-        BrigadierCommand command = new ProxyCommand(directory, () -> language, this::reload).build();
+        BrigadierCommand command = new ProxyCommand(texts, this::reload).build();
         CommandManager commands = proxy.getCommandManager();
         commands.register(commands.metaBuilder(command).plugin(this).build(), command);
         ConfigurationNode config = YamlFiles.read(directory, YamlFiles.CONFIG);
@@ -202,7 +203,9 @@ public class CheatHunterVelocity implements CheatHunterApi {
     @Subscribe(order = PostOrder.LAST)
     public void onKickedFromServer(KickedFromServerEvent event) {
         QuitDetector detector = detectors.get(event.getPlayer());
-        if (detector != null && event.getResult() instanceof KickedFromServerEvent.DisconnectPlayer) {
+        if (detector != null
+                && event.getResult() instanceof KickedFromServerEvent.DisconnectPlayer
+                && !ServerKick.isQuit(event, holds.holder(event.getPlayer().getUniqueId()))) {
             detector.closedByServer();
         }
     }

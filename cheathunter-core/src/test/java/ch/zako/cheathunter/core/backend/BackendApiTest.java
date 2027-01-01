@@ -41,6 +41,34 @@ class BackendApiTest {
     }
 
     @Test
+    void anAnswerWithoutAStateIsAnError() {
+        assertTrue(api(new Reply(200, "{}")).checkStatus(new UUID(1, 2)).isCompletedExceptionally());
+    }
+
+    @Test
+    void onlyAVersionIsShownAsAnUpdate() {
+        assertEquals("1.2.3-beta+4", update("1.2.3-beta+4"));
+        assertNull(update("1.2.3 visit site"));
+        assertNull(update("1".repeat(33)));
+    }
+
+    private static String update(String version) {
+        return api(new Reply(200, "{'supported':true,'update':'" + version + "'}"))
+                .versionStatus(null)
+                .join()
+                .update();
+    }
+
+    @Test
+    void whatTheProxyHasShownIsNotAskedForHere() {
+        BackendApi api = api(new Reply(200, "{'shown':true}"));
+        BasicPlayer moderator = new BasicPlayer(new UUID(1, 2), "Mod");
+        assertTrue(api.loginCode(moderator).join().shown());
+        assertTrue(api.addModerator(moderator).join().shown());
+        assertTrue(api(new Reply(200, "{}")).loginCode(moderator).isCompletedExceptionally());
+    }
+
+    @Test
     void aRecentCheckIsTold() {
         Reply reply = new Reply(
                 409,

@@ -5,7 +5,9 @@ import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
+import jakarta.annotation.Nullable;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -25,6 +27,15 @@ class GameServers {
     void sendAll(Record message) {
         byte[] data = ProxyChannel.encode(message);
         proxy.getAllServers().forEach(server -> server.sendPluginMessage(CHANNEL, data));
+    }
+
+    // null: not on that server
+    @Nullable Player player(UUID id, String server) {
+        return proxy.getPlayer(id)
+                .filter(player -> player.getCurrentServer()
+                        .filter(current -> current.getServerInfo().getName().equals(server))
+                        .isPresent())
+                .orElse(null);
     }
 
     // false: no such server here

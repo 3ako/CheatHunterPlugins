@@ -1,3 +1,6 @@
 reloaded: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#9fd9cc>Конфиг перезагружен"
 reload-failed: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ff8a80>В конфиге ошибка, работает прежний. Причина в консоли"
 reload-usage: "<#ff8a4c>/chvelocity reload</#ff8a4c><#a3a3a3>: перезагрузить конфиг"
+link: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ff8a4c><u>Нажмите, чтобы привязать аккаунт CheatHunter</u>"
+login-code: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ededed>Код для входа в кабинет: <u><#ff8a4c><code></#ff8a4c></u>. <#a3a3a3>Никому его не показывайте"
+not-on-server: "Игрока нет на этом сервере"

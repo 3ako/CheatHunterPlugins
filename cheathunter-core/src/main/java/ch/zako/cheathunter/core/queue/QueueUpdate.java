@@ -25,12 +25,18 @@ public record QueueUpdate(List<Waiting> queue) {
 
     // read from the network
     public void validate() {
+        if (queue.size() > LIMIT) {
+            throw new IllegalArgumentException("too many players");
+        }
         queue.forEach(waiting -> {
             Objects.requireNonNull(waiting.playerNick(), "playerNick");
             Objects.requireNonNull(waiting.url(), "url");
             Objects.requireNonNull(waiting.checkId(), "checkId");
             Objects.requireNonNull(waiting.reason(), "reason");
             OffsetDateTime.parse(waiting.since());
+            if (waiting.claim() != null) {
+                waiting.claim().validate();
+            }
         });
     }
 

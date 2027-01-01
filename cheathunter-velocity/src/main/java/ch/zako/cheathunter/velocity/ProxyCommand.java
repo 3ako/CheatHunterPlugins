@@ -1,25 +1,18 @@
 package ch.zako.cheathunter.velocity;
 
-import ch.zako.cheathunter.core.config.YamlFiles;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.context.CommandContext;
 import com.velocitypowered.api.command.BrigadierCommand;
 import com.velocitypowered.api.command.CommandSource;
-import java.io.IOException;
-import java.nio.file.Path;
 import java.util.function.BooleanSupplier;
-import java.util.function.Supplier;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
-import lombok.SneakyThrows;
 import lombok.experimental.FieldDefaults;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class ProxyCommand {
-    Path directory;
-    Supplier<String> language;
+    ProxyTexts texts;
     BooleanSupplier reload;
 
     BrigadierCommand build() {
@@ -33,11 +26,8 @@ class ProxyCommand {
         return send(context, reload.getAsBoolean() ? "reloaded" : "reload-failed");
     }
 
-    @SneakyThrows(IOException.class)
     private int send(CommandContext<CommandSource> context, String text) {
-        String file = "en".equals(language.get()) ? "lang/en.yml" : "lang/ru.yml";
-        String message = YamlFiles.read(directory, file).node(text).getString("");
-        context.getSource().sendMessage(MiniMessage.miniMessage().deserialize(message));
+        context.getSource().sendMessage(texts.get(text));
         return Command.SINGLE_SUCCESS;
     }
 }

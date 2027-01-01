@@ -69,7 +69,7 @@ public record HeldCheck(
             String moderatorId,
             String moderatorName,
             @Nullable String at) {
-        void validate() {
+        public void validate() {
             Objects.requireNonNull(moderatorId, "moderatorId");
             Objects.requireNonNull(moderatorName, "moderatorName");
         }

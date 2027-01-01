@@ -114,7 +114,7 @@ public class ProxyTransport implements Transport, PluginMessageListener {
                 held.checks().forEach(HeldCheck::validate);
             }
             return held == null ? null : new Message(null, null, held);
-        } catch (JsonParseException | DateTimeException | NullPointerException e) {
+        } catch (JsonParseException | DateTimeException | NullPointerException | IllegalArgumentException e) {
             return null;
         }
     }
