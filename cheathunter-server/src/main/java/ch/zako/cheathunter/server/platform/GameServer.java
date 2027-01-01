@@ -1,0 +1,39 @@
+package ch.zako.cheathunter.server.platform;
+
+import jakarta.annotation.Nullable;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import org.slf4j.Logger;
+
+public interface GameServer {
+    Logger logger();
+
+    @Nullable ServerPlayer player(UUID id);
+
+    @Nullable ServerPlayer player(String nick);
+
+    List<ServerPlayer> players();
+
+    // by the server itself or LiteBans, on any server. The answer may come on another thread
+    CompletableFuture<Boolean> banned(UUID id);
+
+    Sender console();
+
+    // false: there is no such command
+    boolean runConsoleCommand(String command);
+
+    Bar createBar();
+
+    // tasks of all three run on one thread, the same for every check
+    void run(Runnable task);
+
+    void later(int seconds, Runnable task);
+
+    // for what the backend or a database has not answered
+    default void retry(Runnable task) {
+        later(30, task);
+    }
+
+    void repeat(int seconds, Runnable task);
+}

@@ -1,0 +1,51 @@
+package ch.zako.cheathunter.velocity;
+
+import ch.zako.cheathunter.core.backend.BackendHttp.Reply;
+import ch.zako.cheathunter.core.proxy.ProxyChannel;
+import ch.zako.cheathunter.core.proxy.RequestRules;
+import com.velocitypowered.api.event.Subscribe;
+import com.velocitypowered.api.event.connection.PluginMessageEvent;
+import com.velocitypowered.api.proxy.ServerConnection;
+import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import org.slf4j.Logger;
+
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+public class PaperRequests {
+    RequestHandler handler;
+    Logger logger;
+
+    @Subscribe
+    public void onMessage(PluginMessageEvent event) {
+        if (!event.getIdentifier().equals(GameServers.CHANNEL)) {
+            return;
+        }
+        // handled for any sender: a client must neither ask here nor reach a server through this channel
+        event.setResult(PluginMessageEvent.ForwardResult.handled());
+        if (!(event.getSource() instanceof ServerConnection server)) {
+            return;
+        }
+        ProxyChannel.Request received = ProxyChannel.decode(event.getData(), ProxyChannel.Request.class);
+        ProxyChannel.Request request =
+                RequestRules.check(received, server.getPlayer().getUniqueId());
+        if (request == null) {
+            logger.warn("Forbidden request from {}: {}", server.getServerInfo().getName(), received.action());
+            return;
+        }
+        handler.handle(server, request).whenComplete((reply, error) -> {
+            if (error != null) {
+                logger.warn("CheatHunter did not answer {}: {}", request.action(), error.toString());
+            }
+            answer(server, request.id(), error == null ? reply : Reply.UNAVAILABLE);
+        });
+    }
+
+    private static void answer(ServerConnection server, UUID request, Reply reply) {
+        server.sendPluginMessage(
+                GameServers.CHANNEL,
+                ProxyChannel.encode(new ProxyChannel.Answer(request, reply.status(), reply.body())));
+    }
+}

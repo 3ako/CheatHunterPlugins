@@ -1,0 +1,21 @@
+# https only
+url: https://cheathunter.ru
+
+# Server key, keep it secret
+key: ""
+
+# type: http or socks5, empty: direct connection
+# No fallback to a direct connection if the proxy is down
+outbound-proxy:
+  type: ""
+  host: ""
+  port: 1080
+  username: ""
+  password: ""
+
+# ru or en
+language: ru
+
+# Look for a new plugin version once an hour, tell the console
+# It sends only the version of the plugin
+check-updates: true

@@ -1,0 +1,127 @@
+# proxy: behind Velocity, configure the connection there
+# standalone: no proxy, connects by itself
+mode: proxy
+
+# url, key and outbound-proxy are for standalone only
+
+# https only
+url: https://cheathunter.ru
+
+# Server key, keep it secret
+key: ""
+
+# type: http or socks5, empty: direct connection
+# No fallback to a direct connection if the proxy is down
+outbound-proxy:
+  type: ""
+  host: ""
+  port: 1080
+  username: ""
+  password: ""
+
+# ru or en, texts are in lang/
+language: ru
+
+# Look for a new plugin version once an hour, tell the console and those with cheathunter.update
+# It sends only the version of the plugin
+check-updates: true
+
+# true: your own plugin runs checks through the API, procedure is ignored
+api-only: false
+
+# Names of the check command
+commands: [cheathunter, ch]
+
+procedure:
+  # false: only send the code in chat
+  enabled: true
+
+  # Block movement, actions and commands
+  freeze: true
+
+  # Commands a frozen player can use
+  allowed-commands: [msg, tell, w, r, reply]
+
+  # Where to hold the player, empty world: no teleport
+  teleport:
+    world: ""
+    x: 0
+    y: 100
+    z: 0
+    yaw: 0
+    pitch: 0
+
+  # Essentials warp, used instead of teleport
+  teleport-warp: ""
+
+  # After the check, count down this many seconds in the title, then teleport the player back
+  # Teleported elsewhere meanwhile: stays there. 0: back at once
+  return-seconds: 0
+
+  title: true
+
+  # Paper 1.21.7+
+  dialog: true
+
+  # Repeat the code in chat, 0: off
+  reminder-seconds: 60
+
+  # Time to start CheatHunter, 0: off
+  timer-seconds: 420
+
+  # The player can press "can't download" only after this many seconds, 0: at once
+  call-delay-seconds: 60
+
+  # Console commands when the time runs out, empty: only notify moderators
+  # <check> is the ID of the check, it works in the other lists too
+  # Ban plugins such as LiteBans and EssentialsX have tempban, the server itself does not
+  timeout-commands:
+    - "tempban <player> 30d Отказ от проверки (<check>)"
+
+  # Console commands when the player quits the game before the release, empty: only end the check
+  # A kick is a quit too, unless the player is banned
+  # On a network put the plugin on the proxy too: without it a change of the server looks like a quit
+  # and is punished if player-info-forwarding-mode of the proxy is none
+  quit-commands:
+    - "tempban <player> 30d Выход на проверке (<check>)"
+
+  # For mode: standalone behind a proxy, where quit-commands are off otherwise
+  # true: leaving this server, also to a lobby or by a lost connection, is punished as a quit
+  # Runs 3 seconds later, skipped if many players left at the same time: the proxy went down
+  quit-commands-behind-proxy: false
+
+  # Time to wait for a moderator after "can't download", then release, 0: off
+  moderator-wait-seconds: 600
+
+  # Show moderators how many players wait for them
+  queue-bar: true
+
+  # Chat messages of a checked player go only to the moderators on this server and not to the public chat,
+  # so mutes and chat limits of this server do not stop them. Messages of moderators stay as they are
+  check-chat: true
+
+  # Console commands for /cheathunter confess <player>, empty: off
+  # - "tempban <player> 7d Confessed to <moderator>"
+  confess-commands: []
+
+  # Text of the button in the dialog with which the player confesses, empty: no button
+  # Runs confess-commands after a confirmation, <moderator> is the one who started the check
+  confess-button: ""
+
+  client-page: https://cheathunter.ru/client
+
+# Local log of finished checks, never sent to CheatHunter
+# Needs api-only: false and procedure.enabled: true
+check-log:
+  # none, file (checks.csv) or mysql
+  type: file
+
+  # Shown in every record
+  server-name: ""
+
+  mysql:
+    host: localhost
+    port: 3306
+    database: cheathunter
+    username: ""
+    password: ""

@@ -1,0 +1,3 @@
+reloaded: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#9fd9cc>Конфиг перезагружен"
+reload-failed: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ff8a80>В конфиге ошибка, работает прежний. Причина в консоли"
+reload-usage: "<#ff8a4c>/chvelocity reload</#ff8a4c><#a3a3a3>: перезагрузить конфиг"

@@ -1,0 +1,23 @@
+name: CheatHunter
+version: '${version}'
+description: Runs CheatHunter checks on the server
+website: https://cheathunter.ru
+main: ch.zako.cheathunter.paper.CheatHunterPaper
+api-version: '1.16'
+softdepend: [Essentials, LiteBans]
+permissions:
+  cheathunter.check:
+    description: Check players and receive check notifications
+    default: op
+  cheathunter.log:
+    description: Search the check log
+    default: op
+  cheathunter.link:
+    description: Link a CheatHunter account
+    default: op
+  cheathunter.update:
+    description: Be told about a new plugin version
+    default: op
+  cheathunter.reload:
+    description: Reload the config
+    default: op

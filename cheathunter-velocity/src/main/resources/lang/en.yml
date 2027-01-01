@@ -1,0 +1,3 @@
+reloaded: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#9fd9cc>The config is reloaded"
+reload-failed: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ff8a80>The config has an error, the old one is still in use. See the console"
+reload-usage: "<#ff8a4c>/chvelocity reload</#ff8a4c><#a3a3a3>: reload the config"
