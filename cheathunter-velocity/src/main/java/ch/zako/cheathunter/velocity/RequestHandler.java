@@ -25,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
+import org.slf4j.Logger;
 
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
@@ -32,12 +33,16 @@ class RequestHandler {
     private static final Gson GSON = new Gson();
     private static final Reply SHOWN = Reply.of(new AddedMember(null, true));
     private static final String FOREIGN = "Another server has this check";
+    private static final Reply TOO_MANY =
+            new Reply(429, "{\"code\":\"too_many_requests\",\"message\":\"Too many requests from this server\"}");
 
     // null: no server key or a reload is on
     Supplier<CheatHunter> running;
     HoldRelay holds;
     GameServers servers;
     ProxyTexts texts;
+    Logger logger;
+    RequestLimit limit = new RequestLimit();
 
     CompletableFuture<Reply> handle(ServerConnection server, ProxyChannel.Request request) {
         return switch (request.action()) {
@@ -144,7 +149,20 @@ class RequestHandler {
         return CompletableFuture.completedFuture(new Reply(403, GSON.toJson(error)));
     }
 
-    CompletableFuture<Reply> forward(ServerConnection server, ProxyChannel.Request request) {
+    // the limit is only here: the proxy lets a player go even when the backend is not asked
+    private CompletableFuture<Reply> forward(ServerConnection server, ProxyChannel.Request request) {
+        String asker = server.getServerInfo().getName();
+        int count = limit.count(asker, request.action());
+        if (count <= RequestLimit.PER_MINUTE) {
+            return send(server, request);
+        }
+        if (count == RequestLimit.PER_MINUTE + 1) {
+            logger.warn("Too many requests from {}", asker);
+        }
+        return CompletableFuture.completedFuture(TOO_MANY);
+    }
+
+    CompletableFuture<Reply> send(ServerConnection server, ProxyChannel.Request request) {
         CheatHunter cheatHunter = running.get();
         if (cheatHunter == null) {
             return CompletableFuture.completedFuture(Reply.UNAVAILABLE);

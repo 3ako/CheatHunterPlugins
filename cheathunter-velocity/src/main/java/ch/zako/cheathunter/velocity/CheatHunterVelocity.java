@@ -95,7 +95,8 @@ public class CheatHunterVelocity implements CheatHunterApi {
                 .register(
                         this,
                         new PaperRequests(
-                                new RequestHandler(() -> cheatHunter, holds, new GameServers(proxy), texts), logger));
+                                new RequestHandler(() -> cheatHunter, holds, new GameServers(proxy), texts, logger),
+                                logger));
         // game servers release their players themselves
         proxy.getScheduler()
                 .buildTask(this, () -> api.results().tick(Runnable::run, uploaded -> {}, (check, earlier) -> {}))

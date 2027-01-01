@@ -18,7 +18,6 @@ class RequestLimitTest {
     @Test
     void aJoinDoesNotCount() {
         RequestLimit limit = new RequestLimit();
-        limit.count("a", Action.HOLD_PLAYER, 7);
         limit.count("a", Action.REMOVE_MODERATOR, 7);
         assertEquals(1, limit.count("a", Action.GET_CHECK, 7));
     }

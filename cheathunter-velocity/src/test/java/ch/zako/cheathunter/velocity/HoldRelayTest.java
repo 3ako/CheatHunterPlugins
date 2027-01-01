@@ -341,7 +341,8 @@ class HoldRelayTest {
     @Test
     void withoutAKeyNoClientReachesAServer() {
         PaperRequests requests = new PaperRequests(
-                new RequestHandler(() -> null, relay, new GameServers(proxy), null), NOPLogger.NOP_LOGGER);
+                new RequestHandler(() -> null, relay, new GameServers(proxy), null, NOPLogger.NOP_LOGGER),
+                NOPLogger.NOP_LOGGER);
         ServerConnection server = fake(ServerConnection.class, Map.of());
         PluginMessageEvent event =
                 new PluginMessageEvent(steve, server, GameServers.CHANNEL, "{'link':'REFUSED'}".getBytes());
@@ -355,7 +356,8 @@ class HoldRelayTest {
                 ServerConnection.class,
                 Map.of("getServerInfo", arguments -> new ServerInfo("a", new InetSocketAddress(0))));
         PaperRequests requests = new PaperRequests(
-                new RequestHandler(() -> null, relay, new GameServers(proxy), null), NOPLogger.NOP_LOGGER);
+                new RequestHandler(() -> null, relay, new GameServers(proxy), null, NOPLogger.NOP_LOGGER),
+                NOPLogger.NOP_LOGGER);
         PluginMessageEvent event = new PluginMessageEvent(server, steve, GameServers.CHANNEL, "{'action':".getBytes());
         requests.onMessage(event);
         assertFalse(event.getResult().isAllowed());
@@ -374,7 +376,9 @@ class HoldRelayTest {
                                         ProxyChannel.decode((byte[]) arguments[1], ProxyChannel.Answer.class))));
         ProxyChannel.Request request = new ProxyChannel.Request(
                 new UUID(1, 2), Action.CREATE_CHECK, "en", "{\"playerUuid\":\"" + steve.getUniqueId() + "\"}");
-        new PaperRequests(new RequestHandler(() -> null, relay, new GameServers(proxy), null), NOPLogger.NOP_LOGGER)
+        new PaperRequests(
+                        new RequestHandler(() -> null, relay, new GameServers(proxy), null, NOPLogger.NOP_LOGGER),
+                        NOPLogger.NOP_LOGGER)
                 .onMessage(new PluginMessageEvent(server, steve, GameServers.CHANNEL, ProxyChannel.encode(request)));
         assertEquals(List.of(new ProxyChannel.Answer(new UUID(1, 2), 502, "")), answers);
     }
@@ -405,22 +409,63 @@ class HoldRelayTest {
         assertFalse(heldOn("a"));
     }
 
+    @Test
+    void aServerOverTheLimitStillLetsItsPlayerGo() {
+        RequestHandler handler =
+                new RequestHandler(() -> null, relay, new GameServers(proxy), null, NOPLogger.NOP_LOGGER);
+        heldOnA();
+        overLimit(handler);
+        assertEquals(403, release(handler, "b", "left"));
+        assertEquals(429, release(handler, "a", "released"));
+        assertFalse(heldOn("b"));
+        assertEquals(429, release(handler, "a", "released"));
+    }
+
+    @Test
+    void aServerOverTheLimitLetsGoBeforeTheListNamesTheCheck() {
+        RequestHandler handler =
+                new RequestHandler(() -> null, relay, new GameServers(proxy), null, NOPLogger.NOP_LOGGER);
+        claim(steve, "a");
+        relay.created(STEVE.checkId(), "a");
+        overLimit(handler);
+        assertEquals(429, release(handler, "a", "released"));
+        relay.accept(HoldUpdate.list(List.of(STEVE)));
+        assertFalse(heldOn("b"));
+    }
+
+    private void overLimit(RequestHandler handler) {
+        for (int i = 0; i < RequestLimit.PER_MINUTE; i++) {
+            assertEquals(502, ask(handler, "a", Action.CHECK_VERSION, "{}"));
+        }
+        assertEquals(429, ask(handler, "a", Action.CHECK_VERSION, "{}"));
+        assertEquals(502, ask(handler, "b", Action.CHECK_VERSION, "{}"));
+    }
+
     // the backend is down
     private int release(String asker) {
         return release(asker, "released");
     }
 
     private int release(String asker, String reason) {
+        return release(
+                new RequestHandler(() -> null, relay, new GameServers(proxy), null, NOPLogger.NOP_LOGGER),
+                asker,
+                reason);
+    }
+
+    private static int release(RequestHandler handler, String asker, String reason) {
+        return ask(
+                handler,
+                asker,
+                Action.RELEASE_CHECK,
+                "{\"checkId\":\"" + STEVE.checkId() + "\",\"reason\":\"" + reason + "\"}");
+    }
+
+    private static int ask(RequestHandler handler, String asker, Action action, String body) {
         ServerConnection server = fake(
                 ServerConnection.class,
                 Map.of("getServerInfo", arguments -> new ServerInfo(asker, new InetSocketAddress(0))));
-        ProxyChannel.Request request = new ProxyChannel.Request(
-                new UUID(1, 2),
-                Action.RELEASE_CHECK,
-                "en",
-                "{\"checkId\":\"" + STEVE.checkId() + "\",\"reason\":\"" + reason + "\"}");
-        return new RequestHandler(() -> null, relay, new GameServers(proxy), null)
-                .handle(server, request)
+        return handler.handle(server, new ProxyChannel.Request(new UUID(1, 2), action, "en", body))
                 .join()
                 .status();
     }
@@ -441,7 +486,9 @@ class HoldRelayTest {
                         arguments -> new ServerInfo("a", new InetSocketAddress(0))));
         byte[] later = "{\"action\":\"check.later\",\"language\":\"en\",\"body\":\"{}\"}".getBytes();
         PluginMessageEvent event = new PluginMessageEvent(server, steve, GameServers.CHANNEL, later);
-        new PaperRequests(new RequestHandler(() -> null, relay, new GameServers(proxy), null), NOPLogger.NOP_LOGGER)
+        new PaperRequests(
+                        new RequestHandler(() -> null, relay, new GameServers(proxy), null, NOPLogger.NOP_LOGGER),
+                        NOPLogger.NOP_LOGGER)
                 .onMessage(event);
         assertFalse(event.getResult().isAllowed());
     }

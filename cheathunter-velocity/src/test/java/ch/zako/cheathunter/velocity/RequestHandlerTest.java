@@ -26,6 +26,7 @@ import net.kyori.adventure.text.event.ClickEvent;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.slf4j.helpers.NOPLogger;
 
 class RequestHandlerTest {
     private static final UUID CHECK = new UUID(0, 1);
@@ -48,9 +49,9 @@ class RequestHandlerTest {
     @BeforeEach
     void start(@TempDir Path directory) {
         ProxyTexts texts = new ProxyTexts(directory, () -> "en");
-        handler = new RequestHandler(() -> null, relay, new GameServers(proxy), texts) {
+        handler = new RequestHandler(() -> null, relay, new GameServers(proxy), texts, NOPLogger.NOP_LOGGER) {
             @Override
-            CompletableFuture<Reply> forward(ServerConnection server, ProxyChannel.Request request) {
+            CompletableFuture<Reply> send(ServerConnection server, ProxyChannel.Request request) {
                 forwarded.add(request.body());
                 return CompletableFuture.completedFuture(reply);
             }

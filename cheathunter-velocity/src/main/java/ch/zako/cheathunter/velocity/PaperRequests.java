@@ -15,12 +15,8 @@ import org.slf4j.Logger;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class PaperRequests {
-    private static final Reply TOO_MANY =
-            new Reply(429, "{\"code\":\"too_many_requests\",\"message\":\"Too many requests from this server\"}");
-
     RequestHandler handler;
     Logger logger;
-    RequestLimit limit = new RequestLimit();
 
     @Subscribe
     public void onMessage(PluginMessageEvent event) {
@@ -45,14 +41,6 @@ public class PaperRequests {
                 received, server.getPlayer().getUniqueId(), server.getPlayer().getUsername());
         if (request == null) {
             logger.warn("Forbidden request from {}: {}", server.getServerInfo().getName(), received.action());
-            return;
-        }
-        int count = limit.count(server.getServerInfo().getName(), request.action());
-        if (count > RequestLimit.PER_MINUTE) {
-            if (count == RequestLimit.PER_MINUTE + 1) {
-                logger.warn("Too many requests from {}", server.getServerInfo().getName());
-            }
-            answer(server, request.id(), TOO_MANY);
             return;
         }
         handler.handle(server, request).whenComplete((reply, error) -> {

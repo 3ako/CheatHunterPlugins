@@ -130,7 +130,7 @@ class HoldRelay {
     boolean holds(UUID check, String server) {
         lock.lock();
         try {
-            return server.equals(servers.get(check));
+            return server.equals(servers.getOrDefault(check, creators.get(check)));
         } finally {
             lock.unlock();
         }

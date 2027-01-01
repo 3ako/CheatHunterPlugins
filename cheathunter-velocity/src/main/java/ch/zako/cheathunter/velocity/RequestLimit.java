@@ -13,9 +13,8 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 class RequestLimit {
     static final int PER_MINUTE = 300;
-    // asked on every join, the proxy answers them itself
-    private static final Set<Action> FREE =
-            EnumSet.of(Action.HOLD_PLAYER, Action.CONNECT_PLAYER, Action.REMOVE_MODERATOR);
+    // asked on every join
+    private static final Set<Action> FREE = EnumSet.of(Action.REMOVE_MODERATOR);
 
     // by server
     Map<String, Window> windows = new ConcurrentHashMap<>();
