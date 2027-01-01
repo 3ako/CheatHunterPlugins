@@ -16,6 +16,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRegisterChannelEvent;
+import org.bukkit.event.player.PlayerUnregisterChannelEvent;
 import org.bukkit.plugin.Plugin;
 
 @RequiredArgsConstructor
@@ -36,6 +37,20 @@ public class HoldRequests implements Listener {
     public void onChannel(PlayerRegisterChannelEvent event) {
         if (event.getChannel().equals(ProxyChannel.ID)) {
             ask(event.getPlayer());
+        }
+    }
+
+    // the proxy opened the channel, a client must not close it
+    @EventHandler
+    public void onUnregister(PlayerUnregisterChannelEvent event) {
+        if (!event.getChannel().equals(ProxyChannel.ID)) {
+            return;
+        }
+        Player player = event.getPlayer();
+        try {
+            player.getClass().getMethod("addChannel", String.class).invoke(player, ProxyChannel.ID);
+        } catch (ReflectiveOperationException e) {
+            server.logger().warn("Cannot open the channel to the proxy for {}", player.getName(), e);
         }
     }
 

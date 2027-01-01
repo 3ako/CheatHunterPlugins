@@ -17,21 +17,37 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRegisterChannelEvent;
+import org.bukkit.event.player.PlayerUnregisterChannelEvent;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 
 class HoldRequestsTest {
     private final List<Runnable> later = new ArrayList<>();
+    private final List<String> opened = new ArrayList<>();
     private final Player player = (Player) Proxy.newProxyInstance(
             Player.class.getClassLoader(),
-            new Class<?>[] {Player.class},
+            new Class<?>[] {Player.class, CraftChannels.class},
             (proxy, method, arguments) -> switch (method.getName()) {
                 case "getUniqueId" -> new UUID(0, 1);
                 case "getName" -> "Alex";
                 case "getListeningPluginChannels" -> Set.of(ProxyChannel.ID);
+                case "addChannel" -> opened.add((String) arguments[0]);
                 default -> null;
             });
     private int requests;
+
+    public interface CraftChannels {
+        void addChannel(String channel);
+    }
+
+    @Test
+    void aClientDoesNotCloseTheChannelToTheProxy() {
+        HoldRequests holds = new HoldRequests(null, null, null);
+        holds.onUnregister(new PlayerUnregisterChannelEvent(player, "other:channel"));
+        assertEquals(List.of(), opened);
+        holds.onUnregister(new PlayerUnregisterChannelEvent(player, ProxyChannel.ID));
+        assertEquals(List.of(ProxyChannel.ID), opened);
+    }
 
     @Test
     void aClientDoesNotMakeTheServerAskWithoutEnd() {
