@@ -1553,6 +1553,27 @@ class ProcedureTest {
         server.online.remove(unsafe);
         procedure.left(unsafe, null, true);
         assertEquals(List.of(), server.consoleCommands);
+        assertEquals(List.of(), ends);
+        long told = moderator.received().size();
+        procedure.update(HoldUpdate.quit(unsafe.id()));
+        server.pass(3);
+        assertEquals(told, moderator.received().size(), "the moderators hear of it once");
+
+        server.online.add(unsafe);
+        procedure.appeared(unsafe);
+        assertTrue(procedure.frozen(unsafe.id()));
+        procedure.release(unsafe.nick(), moderator);
+        assertEquals(List.of(CheckEndEvent.Reason.RELEASED), ends);
+    }
+
+    @Test
+    void aBannedPlayerWithAnUnsafeNickIsNotKept() {
+        FakePlayer unsafe = new FakePlayer(7, "Al ex");
+        server.online.add(unsafe);
+        check(unsafe, moderator, Release.BY_MODERATOR);
+        server.banned.add(unsafe.id());
+        server.online.remove(unsafe);
+        procedure.left(unsafe, null, true);
         assertEquals(List.of(CheckEndEvent.Reason.LEFT), ends);
     }
 
@@ -1615,7 +1636,7 @@ class ProcedureTest {
         procedure.left(unsafe, null, true);
         server.pass(3);
         assertEquals(List.of(), server.consoleCommands);
-        assertEquals(List.of(CheckEndEvent.Reason.LEFT), ends);
+        assertEquals(List.of(), ends);
     }
 
     @Test
@@ -1933,6 +1954,14 @@ class ProcedureTest {
         server.pass(100);
         lose();
         punishedAfter(320);
+    }
+
+    @Test
+    void anotherServerDoesNotGiveTheWholeTimeAnew(@TempDir Path directory) throws IOException {
+        timer = 420;
+        create(directory, true);
+        procedure.update(new HoldUpdate(HoldUpdate.Link.UP, suspect.id(), List.of(waiting(CHECK)), true));
+        punishedAfter(120);
     }
 
     @Test

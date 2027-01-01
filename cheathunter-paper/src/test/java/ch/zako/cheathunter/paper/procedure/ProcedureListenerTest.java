@@ -5,6 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Proxy;
+import java.util.function.Function;
+import org.bukkit.Server;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandMap;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerQuitEvent.QuitReason;
 import org.junit.jupiter.api.Test;
 
@@ -17,6 +24,35 @@ class ProcedureListenerTest {
         assertFalse(ProcedureListener.quit(QuitReason.KICKED, "spam", false));
         assertTrue(ProcedureListener.quit(QuitReason.ERRONEOUS_STATE, null, true));
         assertFalse(ProcedureListener.quit(QuitReason.ERRONEOUS_STATE, null, false));
+    }
+
+    @Test
+    void onlyACommandThePlayerMayRunCounts() {
+        assertTrue(ProcedureListener.mayRun(player(true), "/ban Alex"));
+        assertFalse(ProcedureListener.mayRun(player(false), "/ban Alex"));
+        assertFalse(ProcedureListener.mayRun(player(true), "/tempban Alex"));
+    }
+
+    private static Player player(boolean allowed) {
+        Command ban = new Command("ban") {
+            @Override
+            public boolean execute(CommandSender sender, String label, String[] arguments) {
+                return true;
+            }
+
+            @Override
+            public boolean testPermissionSilent(CommandSender sender) {
+                return allowed;
+            }
+        };
+        CommandMap commands = fake(CommandMap.class, arguments -> arguments[0].equals("ban") ? ban : null);
+        Server server = fake(Server.class, arguments -> commands);
+        return fake(Player.class, arguments -> server);
+    }
+
+    private static <T> T fake(Class<T> type, Function<Object[], Object> answer) {
+        return type.cast(Proxy.newProxyInstance(
+                type.getClassLoader(), new Class<?>[] {type}, (proxy, method, arguments) -> answer.apply(arguments)));
     }
 
     @Test

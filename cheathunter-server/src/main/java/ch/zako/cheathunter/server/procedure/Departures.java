@@ -45,10 +45,13 @@ class Departures {
     Set<UUID> justQuit = new HashSet<>();
     // gone, maybe because of a ban
     Set<UUID> maybeBanned = new HashSet<>();
+    // quit, and the moderators already know that only they can punish
+    Set<UUID> forModerators = new HashSet<>();
 
     // true: left while being checked
     boolean cameBack(UUID id) {
         justQuit.remove(id);
+        forModerators.remove(id);
         return away.remove(id);
     }
 
@@ -158,10 +161,37 @@ class Departures {
                     if (now != null) {
                         boolean uploaded = now.client() == HeldCheck.Client.DONE || status != null && status.uploaded();
                         String excuse = uploaded ? UPLOADED : quits.doubt(status);
+                        if (excuse == null && !quits.canPunish(now)) {
+                            keepUnlessBanned(now);
+                            return;
+                        }
                         end(now, excuse == null ? others : CompletableFuture.completedFuture(excuse));
                     }
                 },
                 server::run);
+    }
+
+    private void keepUnlessBanned(Checked check) {
+        server.banned(check.player())
+                .whenCompleteAsync(
+                        (banned, error) -> {
+                            Checked now = players.same(check);
+                            if (now == null) {
+                                return;
+                            }
+                            if (error != null) {
+                                server.retry(() -> keepUnlessBanned(check));
+                            } else if (banned) {
+                                end(now, QuitPunisher.BANNED);
+                            } else if (forModerators.add(now.player())) {
+                                server.logger()
+                                        .info(
+                                                "{} quit during the check, the nick is not safe for quit-commands: the check goes on",
+                                                now.nick());
+                                moderators.tell(Messages.forPlayer(messages.unsafeNick(), now.nick()));
+                            }
+                        },
+                        server::run);
     }
 
     private void end(Checked check, String excuse) {

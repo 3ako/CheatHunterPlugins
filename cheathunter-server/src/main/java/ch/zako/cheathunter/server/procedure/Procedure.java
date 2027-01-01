@@ -90,7 +90,7 @@ public class Procedure {
                 server, settings, commands, messages, connected, players, screen, timers, moderators);
         timeouts = new CheckTimeouts(
                 server, settings, messages, connected, players, screen, held, ending, calls, moderators);
-        quits = new QuitPunisher(server, settings, messages, outcomeCommands, moderators);
+        quits = new QuitPunisher(server, settings, outcomeCommands);
         departures = new Departures(
                 server, settings, messages, connected, players, held, ending, quits, moderators, journal);
         sync = new HoldSync(
@@ -234,7 +234,7 @@ public class Procedure {
         UUID id = player.id();
         boolean back = departures.cameBack(id);
         if (!players.contains(id)) {
-            sync.hold(player);
+            sync.hold(player, false);
         }
         if (!players.contains(id)) {
             returns.stop(player);

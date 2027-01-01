@@ -2,7 +2,6 @@ package ch.zako.cheathunter.server.procedure;
 
 import ch.zako.cheathunter.core.backend.message.CheckStatus;
 import ch.zako.cheathunter.core.event.BasicPlayer;
-import ch.zako.cheathunter.server.config.Messages;
 import ch.zako.cheathunter.server.config.ProcedureSettings;
 import ch.zako.cheathunter.server.platform.GameServer;
 import ch.zako.cheathunter.server.platform.ServerPlayer;
@@ -35,9 +34,7 @@ class QuitPunisher {
 
     GameServer server;
     ProcedureSettings settings;
-    Messages messages;
     OutcomeCommands outcomeCommands;
-    Moderators moderators;
     // everybody who left within the last seconds
     List<UUID> justLeft = new ArrayList<>();
     // by nick in lower case: why quit-commands must not run, null: they run
@@ -121,6 +118,10 @@ class QuitPunisher {
         return status.pcRecentlyChecked() || status.cancelled() ? "the check was already over" : null;
     }
 
+    boolean canPunish(Checked check) {
+        return settings.quitCommands().isEmpty() || CommandNick.safe(check.nick());
+    }
+
     // excuse: why quit-commands must not run
     void punish(Checked check, @Nullable String excuse) {
         if (excuse != null || settings.quitCommands().isEmpty()) {
@@ -142,13 +143,8 @@ class QuitPunisher {
     private void finish(Checked check, @Nullable String excuse) {
         String nick = check.nick();
         BasicPlayer moderator = check.moderator();
-        String skipped = excuse;
-        if (skipped == null && !CommandNick.safe(nick)) {
-            moderators.tell(Messages.forPlayer(messages.unsafeNick(), nick));
-            skipped = "the nick is not safe";
-        }
-        log(nick, skipped == null ? "run, checked by " + moderator.nick() : "skipped, " + skipped);
-        if (skipped == null) {
+        log(nick, excuse == null ? "run, checked by " + moderator.nick() : "skipped, " + excuse);
+        if (excuse == null) {
             outcomeCommands.run(check.id(), nick, moderator, settings.quitCommands());
         }
     }

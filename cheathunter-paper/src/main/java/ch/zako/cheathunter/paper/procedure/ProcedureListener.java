@@ -19,6 +19,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
+import org.bukkit.command.Command;
+import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -198,9 +200,18 @@ public class ProcedureListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onModeratorCommand(PlayerCommandPreprocessEvent event) {
-        if (event.getPlayer().hasPermission(Procedure.PERMISSION)) {
+        Player player = event.getPlayer();
+        if (player.hasPermission(Procedure.PERMISSION)
+                && !procedure.checks(player.getUniqueId())
+                && mayRun(player, event.getMessage())) {
             procedure.commandUsed(event.getMessage());
         }
+    }
+
+    static boolean mayRun(Player player, String line) {
+        Command command =
+                player.getServer().getCommandMap().getCommand(line.substring(1).split(" ", 2)[0]);
+        return command != null && command.testPermissionSilent(player);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

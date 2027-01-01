@@ -39,6 +39,7 @@ class HoldSync {
     CheckEnding ending;
     ModeratorCalls calls;
     Departures departures;
+    ArrivalTimes arrivals = new ArrivalTimes();
 
     void update(HoldUpdate update) {
         if (update.link() == HoldUpdate.Link.REFUSED) {
@@ -102,7 +103,7 @@ class HoldSync {
             return;
         }
         for (ServerPlayer player : only == null ? server.players() : List.of(only)) {
-            if (!players.contains(player.id()) && hold(player)) {
+            if (!players.contains(player.id()) && hold(player, arrived)) {
                 screen.apply(player);
             }
         }
@@ -210,7 +211,7 @@ class HoldSync {
     }
 
     // false: the backend does not hold this player
-    boolean hold(ServerPlayer player) {
+    boolean hold(ServerPlayer player, boolean arrived) {
         HeldCheck now = held.latest(player.id(), player.nick());
         if (now == null) {
             return false;
@@ -218,7 +219,7 @@ class HoldSync {
         held.releaseOlder(player.id(), now);
         returns.stop(player);
         int callDelay = callDelay(now);
-        Checked check = checked(player, now, callDelay);
+        Checked check = checked(player, now, callDelay, arrived);
         players.add(check);
         check.showTimer();
         calls.offerLater(check, callDelay);
@@ -227,10 +228,10 @@ class HoldSync {
         return players.contains(player.id());
     }
 
-    private Checked checked(ServerPlayer player, HeldCheck now, int callDelay) {
+    private Checked checked(ServerPlayer player, HeldCheck now, int callDelay, boolean arrived) {
         boolean noTimer =
                 now.client() == HeldCheck.Client.FAILED || now.client() == HeldCheck.Client.LOST && now.code() == null;
-        Countdown toStart = timedOut(now) ? null : TimerBars.countdown(settings.timerSeconds());
+        Countdown toStart = timedOut(now) ? null : TimerBars.countdown(timerSeconds(now, arrived));
         return Checked.builder()
                 .player(player.id())
                 .id(now.checkId())
@@ -280,6 +281,19 @@ class HoldSync {
 
     private static boolean asksBecause(HeldCheck check, String reason) {
         return check.attention() != null && check.attention().reason().equals(reason);
+    }
+
+    // after a restart of this server the time is given anew
+    private int timerSeconds(HeldCheck check, boolean arrived) {
+        int limit = settings.timerSeconds();
+        return arrived
+                ? arrivals.secondsLeft(
+                        check.checkId(),
+                        OffsetDateTime.parse(check.createdAt()),
+                        limit,
+                        LOST_SECONDS,
+                        OffsetDateTime.now())
+                : limit;
     }
 
     // another server or a restart does not start the delay anew
