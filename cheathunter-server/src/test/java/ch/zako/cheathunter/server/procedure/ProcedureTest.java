@@ -226,6 +226,20 @@ class ProcedureTest {
     }
 
     @Test
+    void theBackButtonOpensTheWindowAtMostOnceASecond() {
+        check(suspect, moderator, Release.BY_MODERATOR);
+        int before = window.shown;
+        int closed = window.closed;
+        window.onBack.accept(suspect);
+        window.onBack.accept(suspect);
+        assertEquals(before + 1, window.shown);
+        assertEquals(closed + 1, window.closed);
+        server.pass(2);
+        window.onBack.accept(suspect);
+        assertEquals(before + 2, window.shown);
+    }
+
+    @Test
     void whoDidNotStartTheClientInTimeIsPunishedOnce() {
         check(suspect, moderator, Release.BY_MODERATOR);
         server.pass(TIMER - 1);
@@ -2080,7 +2094,9 @@ class ProcedureTest {
         private Consumer<ServerPlayer> onCall;
         private Consumer<ServerPlayer> onConfess;
         private Consumer<ServerPlayer> onWalk;
+        private Consumer<ServerPlayer> onBack;
         private int shown;
+        private int closed;
 
         @Override
         public void show(
@@ -2091,11 +2107,14 @@ class ProcedureTest {
                 Consumer<ServerPlayer> onBack) {
             this.onCall = onCall;
             this.onConfess = onConfess;
+            this.onBack = onBack;
             shown++;
         }
 
         @Override
-        public void close(ServerPlayer player) {}
+        public void close(ServerPlayer player) {
+            closed++;
+        }
 
         @Override
         public void onWalk(Consumer<ServerPlayer> action) {

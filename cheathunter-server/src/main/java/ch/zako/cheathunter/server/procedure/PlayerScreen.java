@@ -99,6 +99,16 @@ class PlayerScreen {
         }
     }
 
+    private void back(ServerPlayer player) {
+        if (reopened.add(player.id())) {
+            server.later(1, () -> reopened.remove(player.id()));
+            reopen(player);
+        } else {
+            // its buttons work once, so it must not stay open
+            window.close(player);
+        }
+    }
+
     void reopen(ServerPlayer player) {
         if (!settings.dialog() || !players.waitsForClient(player.id())) {
             return;
@@ -109,7 +119,7 @@ class PlayerScreen {
                 check.code(),
                 check.canCall() ? call : null,
                 settings.offersConfession() && check.mayConfess() ? confess : null,
-                this::reopen);
+                this::back);
     }
 
     void closeDialog(ServerPlayer player) {
