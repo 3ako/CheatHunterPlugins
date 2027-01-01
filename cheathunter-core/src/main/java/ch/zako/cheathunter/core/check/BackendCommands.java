@@ -33,7 +33,7 @@ public class BackendCommands {
                 case "watch" -> GSON.fromJson(json, Watch.class).run(checks);
                 case "unwatch" -> GSON.fromJson(json, Unwatch.class).run(checks);
                 case "burst" -> GSON.fromJson(json, Burst.class).run(checks);
-                default -> logger.warn("Unknown message from CheatHunter: {}", name);
+                default -> logger.warn("Unknown message from CheatHunter: {}", name.replaceAll("\\p{C}", ""));
             }
         } catch (RuntimeException e) {
             logger.warn("Bad message from CheatHunter", e);

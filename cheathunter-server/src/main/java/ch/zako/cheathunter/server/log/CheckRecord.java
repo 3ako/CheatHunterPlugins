@@ -12,4 +12,11 @@ public record CheckRecord(
         UUID moderatorId,
         boolean clientStarted,
         String result,
-        String page) {}
+        String page) {
+    // VARCHAR(255) in MySQL
+    private static final int MAX_PAGE = 255;
+
+    public CheckRecord {
+        page = page.substring(0, Math.min(page.length(), MAX_PAGE));
+    }
+}

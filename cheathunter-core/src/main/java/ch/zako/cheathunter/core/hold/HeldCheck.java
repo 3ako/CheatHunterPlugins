@@ -27,6 +27,22 @@ public record HeldCheck(
         @Nullable Attention attention,
         // null: nobody has taken the player
         @Nullable Claim claim) {
+    // VARCHAR(255) in the check log
+    private static final int MAX_NAME = 255;
+
+    public HeldCheck {
+        moderatorName = name(moderatorName);
+    }
+
+    // goes to the log of the server as well
+    @Nullable private static String name(@Nullable String name) {
+        if (name == null) {
+            return null;
+        }
+        String clean = name.replaceAll("\\p{C}", "");
+        return clean.substring(0, Math.min(clean.length(), MAX_NAME));
+    }
+
     // read from the network
     public void validate() {
         Objects.requireNonNull(checkId, "checkId");
@@ -69,6 +85,10 @@ public record HeldCheck(
             String moderatorId,
             String moderatorName,
             @Nullable String at) {
+        public Claim {
+            moderatorName = name(moderatorName);
+        }
+
         public void validate() {
             Objects.requireNonNull(moderatorId, "moderatorId");
             Objects.requireNonNull(moderatorName, "moderatorName");

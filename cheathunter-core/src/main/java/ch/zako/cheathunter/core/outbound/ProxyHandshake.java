@@ -46,7 +46,7 @@ class ProxyHandshake {
         socket.getOutputStream().write((request + "\r\n").getBytes(StandardCharsets.UTF_8));
         String status = head(socket.getInputStream()).lines().findFirst().orElse("");
         if (!status.matches("HTTP/1\\.[01] 2\\d\\d.*")) {
-            throw new IOException("the proxy refused: " + status);
+            throw new IOException("the proxy refused: " + status.replaceAll("\\p{C}", ""));
         }
     }
 

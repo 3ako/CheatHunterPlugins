@@ -62,6 +62,14 @@ class CsvStorageTest {
                 storage.find("Alex", 2));
     }
 
+    @Test
+    void aLongPageIsCutToTheColumnOfMysql() {
+        LocalDateTime time = LocalDateTime.of(2026, 1, 1, 0, 0);
+        UUID id = new UUID(0, 1);
+        CheckRecord check = new CheckRecord(time, time, "a", id, "b", id, true, "left", "p".repeat(300));
+        assertEquals(255, check.page().length());
+    }
+
     private static CheckRecord check(String player, String moderator, int hour) {
         LocalDateTime time = LocalDateTime.of(2026, 1, 2, hour, 4);
         return new CheckRecord(time, time, player, new UUID(0, 1), moderator, new UUID(0, 2), true, "left", "page");
