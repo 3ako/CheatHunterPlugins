@@ -216,6 +216,7 @@ public class ModeratorQueue {
                 .whenCompleteAsync(
                         (done, error) -> {
                             if (error == null) {
+                                server.logger().info("{} was released by {}", waiting.playerNick(), moderator.nick());
                                 moderator.send(Messages.forPlayer(messages.released(), waiting.playerNick()));
                             } else {
                                 released.remove(waiting.checkId());

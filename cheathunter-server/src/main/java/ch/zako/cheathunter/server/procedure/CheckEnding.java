@@ -39,6 +39,7 @@ class CheckEnding {
     }
 
     void releaseBy(Checked check, ServerPlayer moderator) {
+        server.logger().info("{} was released by {}", check.nick(), moderator.nick());
         free(check.player());
         end(check, Moderators.basic(moderator), CheckEndEvent.Reason.RELEASED);
     }
