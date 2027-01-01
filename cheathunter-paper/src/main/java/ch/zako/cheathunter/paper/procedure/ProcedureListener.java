@@ -3,6 +3,7 @@ package ch.zako.cheathunter.paper.procedure;
 import ch.zako.cheathunter.paper.platform.PaperPlayer;
 import ch.zako.cheathunter.paper.platform.PaperText;
 import ch.zako.cheathunter.server.config.Messages;
+import ch.zako.cheathunter.server.config.ProcedureSettings;
 import ch.zako.cheathunter.server.platform.GameServer;
 import ch.zako.cheathunter.server.procedure.Procedure;
 import ch.zako.cheathunter.server.procedure.Relocation;
@@ -99,6 +100,11 @@ public class ProcedureListener implements Listener {
         }
         boolean broken = reason == PlayerQuitEvent.QuitReason.ERRONEOUS_STATE && brokenByClient;
         return broken && !quitIsFinal ? BAD_PACKET : null;
+    }
+
+    // behind a hidden proxy nobody knows who broke the connection: turned on, every loss is a quit
+    public static Predicate<UUID> broken(ProcedureSettings settings, Predicate<UUID> byClient) {
+        return settings.quitCommandsBehindProxy() ? player -> true : byClient;
     }
 
     static boolean quit(PlayerQuitEvent.QuitReason reason, @Nullable String kickReason, boolean brokenByClient) {

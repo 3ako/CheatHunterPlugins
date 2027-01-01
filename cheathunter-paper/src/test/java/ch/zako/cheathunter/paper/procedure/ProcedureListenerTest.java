@@ -5,7 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import ch.zako.cheathunter.server.config.ProcedureSettings;
+import com.google.gson.Gson;
 import java.lang.reflect.Proxy;
+import java.util.UUID;
 import java.util.function.Function;
 import org.bukkit.Server;
 import org.bukkit.command.Command;
@@ -24,6 +27,20 @@ class ProcedureListenerTest {
         assertFalse(ProcedureListener.quit(QuitReason.KICKED, "spam", false));
         assertTrue(ProcedureListener.quit(QuitReason.ERRONEOUS_STATE, null, true));
         assertFalse(ProcedureListener.quit(QuitReason.ERRONEOUS_STATE, null, false));
+    }
+
+    @Test
+    void behindAHiddenProxyABrokenConnectionIsAQuitOnlyWhenTurnedOn() {
+        assertTrue(brokenIsQuit(true));
+        assertFalse(brokenIsQuit(false));
+    }
+
+    private static boolean brokenIsQuit(boolean turnedOn) {
+        ProcedureSettings settings = new Gson()
+                .fromJson("{'quitCommandsBehindProxy':" + turnedOn + "}", ProcedureSettings.class)
+                .behindProxy(true);
+        boolean broken = ProcedureListener.broken(settings, player -> false).test(new UUID(0, 1));
+        return ProcedureListener.quit(QuitReason.ERRONEOUS_STATE, null, broken);
     }
 
     @Test

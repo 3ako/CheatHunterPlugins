@@ -25,7 +25,7 @@ class QuitPunisher {
     private static final int WAIT_SECONDS = 3;
     private static final int BAN_SECONDS = 5;
     static final String BANNED = "banned by hand";
-    private static final Pattern BAN = Pattern.compile("/?(\\w+:)?(temp|ip)*ban(ip)?");
+    private static final Pattern BAN = Pattern.compile("/?(\\w+:)?(temp|ip)*ban(-?ip)?");
 
     GameServer server;
     ProcedureSettings settings;
@@ -50,15 +50,6 @@ class QuitPunisher {
     // by a moderator or the console: a second ban would replace theirs
     void commandUsed(String line) {
         String[] words = line.toLowerCase(Locale.ROOT).split(" ");
-        if (!words[0].contains("ban")) {
-            return;
-        }
-        for (String word : words) {
-            CompletableFuture<String> excuse = excuses.get(word);
-            if (excuse != null) {
-                excuse.complete(BANNED);
-            }
-        }
         // the first argument only: a nick may also stand in the reason of somebody else's ban
         if (BAN.matcher(words[0]).matches()) {
             Stream.of(words)
@@ -66,6 +57,10 @@ class QuitPunisher {
                     .filter(word -> !word.isEmpty() && !word.startsWith("-"))
                     .findFirst()
                     .ifPresent(nick -> {
+                        CompletableFuture<String> excuse = excuses.get(nick);
+                        if (excuse != null) {
+                            excuse.complete(BANNED);
+                        }
                         bannedByHand.add(nick);
                         server.later(BAN_SECONDS, () -> bannedByHand.remove(nick));
                     });

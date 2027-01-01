@@ -1482,7 +1482,7 @@ class ProcedureTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"/ban Alex", "tempban -s alex 7d", "/litebans:ipban Alex", "/banip Alex x"})
+    @ValueSource(strings = {"/ban Alex", "tempban -s alex 7d", "/litebans:ipban Alex", "/banip Alex x", "/ban-ip Alex"})
     void everyBanCommandEndsTheCheck(String command, @TempDir Path directory) throws IOException {
         behindProxy(directory);
         check(suspect, moderator, Release.BY_MODERATOR);
@@ -1705,13 +1705,13 @@ class ProcedureTest {
         assertEquals(List.of(), server.consoleCommands);
     }
 
-    @Test
-    void anotherCommandDoesNotCancelThePunishment(@TempDir Path directory) throws IOException {
+    @ParameterizedTest
+    @ValueSource(strings = {"/unban Alex", "/checkban Alex", "/ban Somebody", "/ban Bob helped Alex", "/msg Alex ban"})
+    void anotherCommandDoesNotCancelThePunishment(String command, @TempDir Path directory) throws IOException {
         behindProxy(directory);
         list(waiting(CHECK));
         quit();
-        procedure.commandUsed("/msg Alex ban");
-        procedure.commandUsed("/ban Somebody");
+        procedure.commandUsed(command);
         server.pass(3);
         assertEquals(1, server.consoleCommands.size());
     }

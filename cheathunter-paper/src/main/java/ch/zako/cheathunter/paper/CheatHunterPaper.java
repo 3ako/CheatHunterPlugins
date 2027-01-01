@@ -151,7 +151,7 @@ public class CheatHunterPaper extends JavaPlugin {
         if (!hiddenProxy) {
             watchConnections(!standalone);
         }
-        listen(settings, messages, place, standalone);
+        listen(settings, procedureSettings, messages, place, standalone);
         server.players().forEach(procedure::appeared);
         server.repeat(
                 ResultWatch.TICK_SECONDS,
@@ -216,7 +216,12 @@ public class CheatHunterPaper extends JavaPlugin {
                         used.quitCommands());
     }
 
-    private void listen(Settings settings, Messages messages, PaperHoldingPlace place, boolean standalone) {
+    private void listen(
+            Settings settings,
+            ProcedureSettings procedureSettings,
+            Messages messages,
+            PaperHoldingPlace place,
+            boolean standalone) {
         ProcedureListener listener = new ProcedureListener(
                 this,
                 server,
@@ -225,7 +230,8 @@ public class CheatHunterPaper extends JavaPlugin {
                 messages,
                 settings.procedure().allowedCommands(),
                 standalone,
-                player -> connections != null && connections.brokenByClient(player));
+                ProcedureListener.broken(
+                        procedureSettings, player -> connections != null && connections.brokenByClient(player)));
         getServer().getPluginManager().registerEvents(new OwnTeleports(place), this);
         getServer().getPluginManager().registerEvents(listener, this);
         if (settings.procedure().checkChat()) {

@@ -86,7 +86,7 @@ procedure:
     - "tempban <player> 30d Выход на проверке (<check>)"
 
   # For mode: standalone behind a proxy, where quit-commands are off otherwise
-  # true: leaving this server, also to a lobby or by a lost connection, is punished as a quit
+  # true: leaving this server, also to a lobby or by a lost or broken connection, is punished as a quit
   # Runs 3 seconds later. A crash or a restart of the proxy is punished too: release the players first
   quit-commands-behind-proxy: false
 
