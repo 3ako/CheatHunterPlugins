@@ -33,27 +33,25 @@ The plugin looks for a new version once an hour and tells the console and, on Pa
 
 ## Commands
 
-| Command | What it does |
-|---|---|
-| `/cheathunter <nick>` | start or end a check |
-| `/cheathunter again <nick>` | start a check even if the player was checked a short time ago |
-| `/cheathunter confess <nick>` | the player confessed, so run your punishment commands |
-| `/cheathunter pause <nick>` | pause or resume the timer |
-| `/cheathunter time <nick> +5` | add or take away minutes |
-| `/cheathunter take <nick>` | handle a player who waits for a moderator |
-| `/cheathunter queue` | open the menu of players who wait for a moderator |
-| `/cheathunter log <nick>` | show the last 10 checks of a player or by a moderator |
-| `/cantdownload` | only for a player who still has to start CheatHunter, `call-delay-seconds` after the start: call a moderator. The check goes on, the code still works |
-| `/cheathunter link` | link the account of a moderator |
-| `/cheathunter login` | get a code to sign in to the panel |
-| `/cheathunter reload` | reload the config, also from the console |
-| `/chvelocity reload` | reload the config on the proxy |
+`/ch` is the same command as `/cheathunter`. Change the names in `commands`.
 
-The permission `cheathunter.check` allows checks, `cheathunter.log` allows searching the check log, `cheathunter.link` allows linking an account, `cheathunter.reload` allows reloading the config and `cheathunter.update` shows a message about a new plugin version on join. Operators have all five by default. On Paper the command itself needs `cheathunter.check`, so give the others together with it. On Velocity, give `cheathunter.reload` with your permission plugin.
+| Command | What it does | Permission |
+|---|---|---|
+| `/cheathunter <nick>` | start or end a check | `cheathunter.check` |
+| `/cheathunter again <nick>` | start a check even if the player was checked a short time ago | `cheathunter.check` |
+| `/cheathunter confess <nick>` | the player confessed, so run your punishment commands | `cheathunter.check` |
+| `/cheathunter pause <nick>` | pause or resume the timer | `cheathunter.check` |
+| `/cheathunter time <nick> +5` | add or take away minutes | `cheathunter.check` |
+| `/cheathunter take <nick>` | handle a player who waits for a moderator | `cheathunter.check` |
+| `/cheathunter queue` | open the menu of players who wait for a moderator | `cheathunter.check` |
+| `/cheathunter log <nick>` | show the last 10 checks of a player or by a moderator | `cheathunter.check` and `cheathunter.log` |
+| `/cantdownload` | only for a player who still has to start CheatHunter, `call-delay-seconds` after the start: call a moderator. The check goes on, the code still works | none, only during a check |
+| `/cheathunter link` | link the account of a moderator | `cheathunter.check` and `cheathunter.link` |
+| `/cheathunter login` | get a code to sign in to the panel | `cheathunter.check` |
+| `/cheathunter reload` | reload the config, also from the console | `cheathunter.check` and `cheathunter.reload` |
+| `/chvelocity reload` | reload the config on the proxy | `cheathunter.reload` |
 
 A config with an error is not applied: the old one stays in use and the console shows the reason. Paper does not reload while a check is running.
-
-The settings on the site can turn on the removal of moderators who have no permission. A linked moderator without `cheathunter.check` then leaves the team when they join a server with the plugin or type the check command, so give the permission on every such server. Moderators who no longer join the game and other roles, for example admins, stay.
 
 If your own plugin runs the checks through the [API](docs/api.md), turn on `api-only`: only `link`, `login` and `reload` remain.
 
@@ -68,6 +66,20 @@ A player who cannot download the program, whose program broke off or whose time 
 On a network, install the plugin on the proxy too: without it a change of the server ends the check like quitting the game, and `quit-commands` do not run. To run them there too, turn on `quit-commands-behind-proxy`: a move to a lobby is then punished as well. They run after 3 seconds, and not at all if the server or the plugin stops within them. Without the plugin on the proxy a crash or a restart of the proxy looks like a quit, so every checked player is punished then: release them before a restart.
 
 The freeze, teleport, timer, punishments and command name are set in [`config.yml`](cheathunter-paper/src/main/resources/config.yml). With `check-chat: true`, the default, the chat messages of a checked player go only to the moderators on that server, past its mutes and chat limits.
+
+## Permissions
+
+| Permission | What it allows |
+|---|---|
+| `cheathunter.check` | use the check command, run checks and get check notifications |
+| `cheathunter.log` | search the check log |
+| `cheathunter.link` | link an account |
+| `cheathunter.reload` | reload the config, on Paper and on Velocity |
+| `cheathunter.update` | see a message about a new plugin version on join, on Paper |
+
+On Paper operators have all five by default. The check command itself needs `cheathunter.check`, so give `cheathunter.log`, `cheathunter.link` and `cheathunter.reload` together with it. The console needs no permissions. On Velocity, give `cheathunter.reload` with your permission plugin.
+
+The settings on the site can turn on the removal of moderators who have no permission. A linked moderator without `cheathunter.check` then leaves the team when they join a server with the plugin or type the check command, so give the permission on every such server. Moderators who no longer join the game and other roles, for example admins, stay.
 
 ## Use the API in your plugin
 
