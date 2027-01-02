@@ -4,11 +4,15 @@ For developers of Paper and Velocity plugins. The server needs the CheatHunter p
 
 ## Add the dependency
 
-Run `./gradlew build` and take the jar from `cheathunter-api/build/libs/`. Add it as `compileOnly`, because the CheatHunter plugin already contains these classes:
+The API is on Maven Central. Add it as `compileOnly`, because the CheatHunter plugin already contains these classes:
 
 ```kotlin
+repositories {
+    mavenCentral()
+}
+
 dependencies {
-    compileOnly(files("libs/cheathunter-api-0.2.1.jar"))
+    compileOnly("io.github.3ako:cheathunter-api:0.2.1")
 }
 ```
 

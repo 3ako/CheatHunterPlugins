@@ -109,7 +109,7 @@ Maven:
 </dependency>
 ```
 
-Do not put the API into your jar: the CheatHunter plugin already contains it. The version is not on Maven Central yet, so for now [build the jar yourself](docs/api.md#add-the-dependency). The same page shows how to load your plugin after CheatHunter and start a check.
+Do not put the API into your jar: the CheatHunter plugin already contains it. [docs/api.md](docs/api.md) shows how to load your plugin after CheatHunter and start a check.
 
 ## What CheatHunter sees
 
