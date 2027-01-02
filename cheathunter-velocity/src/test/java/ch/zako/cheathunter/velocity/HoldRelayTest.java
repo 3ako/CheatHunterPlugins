@@ -63,6 +63,17 @@ class HoldRelayTest {
     }
 
     @Test
+    void aServerHearsThatTheClientIsAwayAndBack() {
+        claim(steve, "a");
+        relay.accept(HoldUpdate.list(List.of(STEVE)));
+        take();
+        relay.accept(HoldUpdate.list(List.of(away())));
+        assertEquals(List.of("Steve UP [1]"), take());
+        relay.accept(HoldUpdate.list(List.of(STEVE)));
+        assertEquals(List.of("Steve UP [1]"), take());
+    }
+
+    @Test
     void theNextServerGetsThemAndTheLastOneLetsGo() {
         heldOnA();
         assertFalse(relay.foreign(STEVE.checkId(), "a"));
@@ -280,6 +291,25 @@ class HoldRelayTest {
         assertEquals(List.of("Alex REFUSED null"), take());
     }
 
+    private static HeldCheck away() {
+        return new HeldCheck(
+                STEVE.checkId(),
+                STEVE.playerNick(),
+                STEVE.playerUuid(),
+                STEVE.moderatorId(),
+                STEVE.moderatorName(),
+                STEVE.createdAt(),
+                STEVE.url(),
+                STEVE.code(),
+                STEVE.client(),
+                STEVE.failureCode(),
+                STEVE.earlierUrl(),
+                STEVE.server(),
+                STEVE.attention(),
+                STEVE.claim(),
+                true);
+    }
+
     private static HeldCheck waiting() {
         return new HeldCheck(
                 STEVE.checkId(),
@@ -295,7 +325,8 @@ class HoldRelayTest {
                 null,
                 null,
                 new HeldCheck.Attention("broke_off", STEVE.createdAt()),
-                null);
+                null,
+                false);
     }
 
     private static HeldCheck at(String server) {
@@ -313,7 +344,8 @@ class HoldRelayTest {
                 null,
                 server,
                 null,
-                null);
+                null,
+                false);
     }
 
     @Test
@@ -555,7 +587,8 @@ class HoldRelayTest {
                 null,
                 null,
                 null,
-                null);
+                null,
+                false);
     }
 
     private static <T> T fake(Class<T> type, Map<String, Function<Object[], Object>> methods) {

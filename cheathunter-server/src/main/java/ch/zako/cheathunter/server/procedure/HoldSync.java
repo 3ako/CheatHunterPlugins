@@ -127,6 +127,7 @@ class HoldSync {
         if (now != null) {
             held.releaseOlder(check.player(), now);
             clientChanged(check, now);
+            clientAway(check.player(), now);
             calls.claimed(check.player(), now);
         } else if (check.client() != null) {
             ending.gone(check);
@@ -155,6 +156,13 @@ class HoldSync {
             case LOST -> lost(check, now);
             case FAILED -> failed(check, now);
             case WAITING -> {}
+        }
+    }
+
+    private void clientAway(UUID player, HeldCheck now) {
+        Checked check = players.get(player);
+        if (check != null && check.timer() != null) {
+            check.timer().clientAway(now.clientAway());
         }
     }
 
@@ -224,6 +232,7 @@ class HoldSync {
         check.showTimer();
         calls.offerLater(check, callDelay);
         catchUp(check, now);
+        clientAway(player.id(), now);
         calls.claimed(player.id(), now);
         return players.contains(player.id());
     }

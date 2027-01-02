@@ -64,6 +64,7 @@ public record Messages(
         Component timerPaused,
         Component timerExpired,
         Component timerClientStarted,
+        Component timerClientAway,
         Component noTimer,
         Component playerReleased,
         Component pcRecentlyChecked,

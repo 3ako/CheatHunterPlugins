@@ -26,7 +26,9 @@ public record HeldCheck(
         // null: nobody has to come
         @Nullable Attention attention,
         // null: nobody has taken the player
-        @Nullable Claim claim) {
+        @Nullable Claim claim,
+        // the client broke off a moment ago and may still come back. An older backend does not tell
+        boolean clientAway) {
     // VARCHAR(255) in the check log
     private static final int MAX_NAME = 255;
 

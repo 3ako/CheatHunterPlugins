@@ -44,6 +44,7 @@ timer-moderator: "<#ededed><#ff8a4c><player></#ff8a4c> ждёт модерато
 timer-paused: "<#ededed>Проверка <#ff8a4c><player></#ff8a4c>: пауза, осталось <#ff8a4c><time></#ff8a4c>"
 timer-expired: "<#ff8a80>Проверка <#ededed><player></#ededed>: время вышло"
 timer-client-started: "<#9fd9cc>Проверка <#ff8a4c><player></#ff8a4c>: CheatHunter запущен"
+timer-client-away: "<#ededed>Проверка <#ff8a4c><player></#ff8a4c>: связь с CheatHunter прервана, ждём возвращения"
 no-timer: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ff8a80>У проверки <#ededed><player></#ededed> нет таймера: игрок уже запустил CheatHunter или таймер выключен"
 player-released: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#9fd9cc>Проверка закончена, спасибо"
 pc-recently-checked: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ffd166>Игрок <#ff8a4c><player></#ff8a4c> отпущен: этот компьютер недавно уже проверяли, проверка не запустилась"

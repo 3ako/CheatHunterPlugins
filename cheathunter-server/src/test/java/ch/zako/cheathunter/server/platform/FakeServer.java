@@ -20,6 +20,7 @@ public class FakeServer implements GameServer {
     // nick: who sees the bar of the queue
     public final Set<String> barViewers = new TreeSet<>();
     public String barText;
+    public BossBar.Color barColor;
     public int barUpdates;
     public final Set<UUID> banned = new HashSet<>();
     public final Set<UUID> bannedAddresses = new HashSet<>();
@@ -113,6 +114,7 @@ public class FakeServer implements GameServer {
             public void update(Component text, BossBar.Color color, double progress) {
                 barUpdates++;
                 barText = FakePlayer.plain(text);
+                barColor = color;
             }
 
             @Override
