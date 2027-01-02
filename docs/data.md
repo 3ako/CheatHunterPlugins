@@ -83,7 +83,7 @@ The plugin accepts only four messages over the WebSocket. It writes any other me
 | `watch` | watch a nick and send the events from the table above about it. Once a player with this nick is found, only that player is watched |
 | `unwatch` | stop watching |
 | `burst` | send random data to a watched player |
-| `checks` | the full list of held checks: hold the listed players, release those who are gone from it |
+| `checks` | the full list of held checks: hold the listed players, release those who are gone from it. `clientAway` tells that CheatHunter broke off and may still come back: only the bar changes |
 
 The code limits a `burst` to 120 intervals, each from 100 to 5000 ms long and with at most 64 KiB, so one burst is at most 7.5 MiB. A player gets one burst at a time: a new one replaces it. The plugin watches at most 1000 nicks, a nick has at most 64 characters and a salt at most 256. An incoming message larger than 256 KiB breaks the connection. The plugin drops an answer to a request if it is larger than 16 KiB or does not arrive in full in 10 seconds.
 

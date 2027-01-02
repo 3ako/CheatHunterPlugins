@@ -44,6 +44,7 @@ timer-moderator: "<#ededed><#ff8a4c><player></#ff8a4c> is waiting for a moderato
 timer-paused: "<#ededed>Check of <#ff8a4c><player></#ff8a4c>: paused, <#ff8a4c><time></#ff8a4c> left"
 timer-expired: "<#ff8a80>Check of <#ededed><player></#ededed>: time is up"
 timer-client-started: "<#9fd9cc>Check of <#ff8a4c><player></#ff8a4c>: CheatHunter is running"
+timer-client-away: "<#ededed>Check of <#ff8a4c><player></#ff8a4c>: connection to CheatHunter lost, waiting for it to come back"
 no-timer: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ff8a80>The check of <#ededed><player></#ededed> has no timer: CheatHunter is already running or the timer is off"
 player-released: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#9fd9cc>The check is over, thank you"
 pc-recently-checked: "<#f45d01>CheatHunter</#f45d01> <#a3a3a3>»</#a3a3a3> <#ffd166><#ff8a4c><player></#ff8a4c> has been released: this computer was checked a short time ago, so the check did not start"

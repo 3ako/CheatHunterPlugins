@@ -28,6 +28,9 @@ class TimerBar {
     @NonFinal
     boolean clientStarted;
 
+    @NonFinal
+    boolean clientAway;
+
     // no link to the backend: nobody could tell that the client has started
     @NonFinal
     boolean linkLost;
@@ -60,6 +63,11 @@ class TimerBar {
         show();
     }
 
+    void clientAway(boolean away) {
+        clientAway = away;
+        show();
+    }
+
     boolean tick(boolean linked) {
         linkLost = !linked;
         boolean expired = linked && !clientStarted && countdown.tick();
@@ -73,13 +81,10 @@ class TimerBar {
 
     // viewers may have rejoined since the last call
     void show() {
-        State now = new State(countdown.left(), countdown.total(), paused(), clientStarted);
+        State now = new State(countdown.left(), countdown.total(), paused(), clientStarted, clientAway);
         if (!now.equals(shown)) {
             shown = now;
-            bar.update(
-                    text(),
-                    clientStarted ? BossBar.Color.GREEN : paused() ? BossBar.Color.WHITE : BossBar.Color.YELLOW,
-                    clientStarted ? 1 : (double) countdown.left() / countdown.total());
+            bar.update(text(), color(), clientStarted ? 1 : (double) countdown.left() / countdown.total());
         }
         viewers.stream().map(server::player).filter(Objects::nonNull).forEach(bar::show);
     }
@@ -97,13 +102,20 @@ class TimerBar {
         return Messages.fill(Messages.forPlayer(state(), nick), "time", time);
     }
 
+    private BossBar.Color color() {
+        if (clientStarted) {
+            return clientAway ? BossBar.Color.YELLOW : BossBar.Color.GREEN;
+        }
+        return paused() ? BossBar.Color.WHITE : BossBar.Color.YELLOW;
+    }
+
     private boolean paused() {
         return linkLost || countdown.paused();
     }
 
     private Component state() {
         if (clientStarted) {
-            return messages.timerClientStarted();
+            return clientAway ? messages.timerClientAway() : messages.timerClientStarted();
         }
         if (countdown.left() == 0) {
             return messages.timerExpired();
@@ -111,5 +123,5 @@ class TimerBar {
         return paused() ? messages.timerPaused() : running;
     }
 
-    private record State(int left, int total, boolean paused, boolean clientStarted) {}
+    private record State(int left, int total, boolean paused, boolean clientStarted, boolean clientAway) {}
 }

@@ -585,6 +585,42 @@ class ProcedureTest {
     }
 
     @Test
+    void theBarTellsThatTheClientIsAwayUntilItIsBackOrLost() {
+        String away = ",'clientAway':true";
+        list(waiting(CHECK));
+        list(held(CHECK, "connected", null, ""));
+        assertEquals("GREEN Check of Alex: CheatHunter is running", bar());
+
+        list(held(CHECK, "connected", null, away));
+        String waits = "YELLOW Check of Alex: connection to CheatHunter lost, waiting for it to come back";
+        assertEquals(waits, bar());
+        server.pass(TIMER * 2);
+        assertEquals(waits, bar());
+        assertEquals(List.of(), server.consoleCommands);
+
+        list(held(CHECK, "connected", null, ""));
+        assertEquals("GREEN Check of Alex: CheatHunter is running", bar());
+
+        list(held(CHECK, "connected", null, away));
+        list(held(CHECK, "lost", "CODE", ""));
+        assertTrue(bar().startsWith("YELLOW Check of Alex: ") && bar().endsWith(" left"), bar());
+        list(held(CHECK, "connected", null, away));
+        assertEquals(waits, bar());
+        list(held(CHECK, "done", null, ""));
+        assertEquals("GREEN Check of Alex: CheatHunter is running", bar());
+    }
+
+    @Test
+    void aPlayerWhoComesWithTheClientAwaySeesItAtOnce() {
+        update(suspect, held(CHECK, "connected", null, ",'clientAway':true"));
+        assertTrue(bar().startsWith("YELLOW Check of Alex: connection to CheatHunter lost"), bar());
+    }
+
+    private String bar() {
+        return server.barColor.name() + " " + server.barText;
+    }
+
+    @Test
     void withoutALinkTheTimerStands() {
         list(waiting(CHECK));
         server.pass(TIMER - 1);
@@ -692,7 +728,8 @@ class ProcedureTest {
                 null,
                 null,
                 null,
-                null));
+                null,
+                false));
         assertFalse(procedure.frozen(suspect.id()));
         assertEquals(List.of("uploaded 9"), releases);
     }
@@ -1194,7 +1231,8 @@ class ProcedureTest {
                 null,
                 null,
                 null,
-                null);
+                null,
+                false);
         list(late, old);
         assertTrue(procedure.frozen(suspect.id()));
         assertEquals(List.of("released 9"), releases);

@@ -146,7 +146,8 @@ class ModeratorQueueTest {
                 null,
                 null,
                 null,
-                null))));
+                null,
+                false))));
         assertEquals(Set.of(), server.barViewers);
         queue.open(moderator);
         assertEquals(List.of(), opened);
@@ -322,7 +323,8 @@ class ModeratorQueueTest {
                 null,
                 null,
                 null,
-                null))));
+                null,
+                false))));
         assertEquals(List.of(), calls);
         queue.update(of());
         queue.update(of());
